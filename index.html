@@ -48,7 +48,10 @@
       "@type": "WebSite",
       "@id": "https://toyotsuspa-coder.github.io/iyashiHP/#website",
       "name": "ドライヘッドスパ専門店 癒sis",
-      "alternateName": ["癒sis", "イヤシス"],
+      "alternateName": [
+        "癒sis",
+        "イヤシス"
+      ],
       "url": "https://toyotsuspa-coder.github.io/iyashiHP/",
       "publisher": {
         "@id": "https://toyotsuspa-coder.github.io/iyashiHP/#salon"
@@ -58,12 +61,18 @@
       "@type": "BeautySalon",
       "@id": "https://toyotsuspa-coder.github.io/iyashiHP/#salon",
       "name": "ドライヘッドスパ専門店 癒sis",
-      "alternateName": ["癒sis", "イヤシス"],
+      "alternateName": [
+        "癒sis",
+        "いやしす",
+        "イヤシス",
+        "Iyashisu"
+      ],
       "description": "大阪府吹田市垂水町2丁目1-5 豊津駅前ビル2F、阪急千里線「豊津駅」徒歩30秒にある完全個室のドライヘッドスパ専門店です。ドライヘッドスパと足つぼを提供し、着替え不要・男性利用可能です。",
       "url": "https://toyotsuspa-coder.github.io/iyashiHP/",
       "image": "https://toyotsuspa-coder.github.io/iyashiHP/images/og-image.jpg",
       "logo": "https://toyotsuspa-coder.github.io/iyashiHP/apple-touch-icon.png",
       "telephone": "050-1809-0184",
+      "priceRange": "¥6,400〜¥8,800",
       "address": {
         "@type": "PostalAddress",
         "postalCode": "564-0062",
@@ -72,10 +81,62 @@
         "streetAddress": "垂水町2丁目1-5 豊津駅前ビル2F",
         "addressCountry": "JP"
       },
-      "openingHours": "Mo-Su 09:00-23:00",
+      "hasMap": "https://maps.app.goo.gl/5dEstV6vgiukCTQN9",
+      "openingHoursSpecification": {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday"
+        ],
+        "opens": "09:00",
+        "closes": "23:00"
+      },
       "sameAs": [
-        "https://www.instagram.com/osaka_headspa_iyasis?igsi=dnJoeGFqdG5pb3M1"
-      ]
+        "https://www.instagram.com/osaka_headspa_iyasis?igsi=dnJoeGFqdG5pb3M1",
+        "https://maps.app.goo.gl/5dEstV6vgiukCTQN9",
+        "https://lin.ee/oOkH3GL"
+      ],
+      "hasOfferCatalog": {
+        "@type": "OfferCatalog",
+        "name": "メニュー",
+        "itemListElement": [
+          {
+            "@type": "Offer",
+            "priceCurrency": "JPY",
+            "price": "6400",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "寝落ちドライヘッドスパ(60分)",
+              "description": "眠りが浅い方、寝ても疲れがとれない方に。"
+            }
+          },
+          {
+            "@type": "Offer",
+            "priceCurrency": "JPY",
+            "price": "8200",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "足湯・足つぼ20分+ドライヘッドスパ60分(80分)",
+              "description": "自律神経のバランスを整えたい方や、むくみが気になる方に。"
+            }
+          },
+          {
+            "@type": "Offer",
+            "priceCurrency": "JPY",
+            "price": "8800",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "ヘッドスパ80分+顔ツボ10分(90分)",
+              "description": "慢性的な疲労、ストレスが強い方に。"
+            }
+          }
+        ]
+      }
     }
   ]
 }
@@ -86,6 +147,126 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "ドライヘッドスパはどのような特長がありますか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "頭部や首肩の緊張をゆるめることで、気分が落ち着きやすくなったり、心地よい休息時間を過ごしやすくなるご利用者が多いです。頭や首肩が重だるいと感じる方、目の疲れが気になる方にご利用いただくことが多くあります。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "ドライヘッドスパと「足つぼ」を組み合わせるメリットは何ですか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "頭部だけでなく足も整えることで、全身の重だるさや冷えが気になるときに、よりリラックスしやすくなるご利用者が多いです。足元の緊張と頭部の緊張を同時にほぐし、心地よい休息時間をサポートします。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "普通のヘッドスパ（美容室等）との違いは何ですか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "美容室のヘッドスパと異なり、水やオイルを一切使用しません。オールハンドの手技で頭部の緊張をやさしくほぐし、落ち着いた空間で心地よい休息時間をお過ごしいただけます。お着替えや髪を乾かす手間もなく、手ぶらでお気軽にご来店いただけます。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "髪型は乱れませんか？施術後にセットは必要ですか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "水やオイルを使わないため大きく崩れることはございませんが、多少お髪に触れるため乱れる場合がございます。施術スペースにはドレッサーをご用意しておりますので、お出かけ前でも安心してご利用ください。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "何か持ち物は必要ですか？服装の指定はありますか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "特別な持ち物は必要ございません。お着替えも不要ですので、普段通りの服装でお気軽にお立ち寄りください。ハイネックや厚手の衣服は、施術のしやすさを考えてご遠慮いただく場合がございます。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "当日の予約は可能ですか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "空きがございましたら当日予約も大歓迎です。Web予約サイトから空き枠をご確認いただけます。もし直後のご予約をご希望される場合は、お気軽にお電話でご相談ください。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "事前に施術内容や悩みを相談することはできますか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "はい、公式LINEより前もってご相談を承っております。「頭や首肩の緊張が気になる」「どのような時間を過ごしたいか」「初めてのご利用で不安がある」など、まずは気軽にお知らせください。ご希望に合わせてご案内しやすくなっています。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "妊娠中（妊婦）でも施術を受けられますか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "安定期に入られており、お身体の調子が良好であれば施術可能です。体勢に負担がかからないよう配慮して施術を行いますので、ご予約時に一言添えていただけますと幸いです。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "食後すぐや、お酒を飲んだ後でも受けられますか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "食後すぐや飲酒後は、身体への負担を考慮してご来店をお控えいただいております。お食事直後の場合は、2時間以上空けてからのご来店をおすすめいたします。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "2人同時に施術を受けることはできますか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "空き枠があれば可能です。一度、公式LINEまたはお電話でお気軽にご相談ください。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "豊津駅から何分ですか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "阪急千里線「豊津駅」徒歩30秒です。駅前のビル2Fにございます。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "男性でも利用できますか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "はい、男性のご利用も可能です。完全個室で、着替え不要のご利用しやすい環境です。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "初めてでも大丈夫ですか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "はい、初めてのご利用も大歓迎です。ご希望や不安があれば、事前にLINEやお電話でご相談ください。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "どのメニューを選べばいいですか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "ご希望のご利用時間や、頭や首肩の緊張が気になる方か、足元の重だるさが気になる方かなどに応じて、メニューをご案内しています。まずはご相談ください。"
+      }
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <header class="site">
@@ -119,11 +300,11 @@
 
 <section class="hero" id="home">
   <div class="hero-slideshow" aria-hidden="true">
-    <img class="hero-slide is-active" src="images/slide-01.jpg" alt="" fetchpriority="high">
-    <img class="hero-slide" src="images/slide-02.jpg" alt="">
-    <img class="hero-slide" src="images/slide-03.jpg" alt="">
-    <img class="hero-slide" src="images/slide-04.jpg" alt="">
-    <img class="hero-slide hero-slide--pulled-back" src="images/slide-05.jpg" alt="">
+    <img class="hero-slide is-active" src="images/slide-01.webp" alt="" fetchpriority="high">
+    <img class="hero-slide" src="images/slide-02.webp" alt="">
+    <img class="hero-slide" src="images/slide-03.webp" alt="">
+    <img class="hero-slide" src="images/slide-04.webp" alt="">
+    <img class="hero-slide hero-slide--pulled-back" src="images/slide-05.webp" alt="">
   </div>
   <div class="hero-photo-copy">
     <span class="eyebrow js-reveal" data-delay="0.08">睡眠 ・ リラックスケア専門<br>ヘッドスパサロン</span>
@@ -171,15 +352,15 @@
     <p class="lede js-reveal" data-delay="0.28">ドライヘッドスパ専門店 癒sisは、大阪府吹田市垂水町2丁目1-5 豊津駅前ビル2Fにある完全個室のサロンです。阪急千里線「豊津駅」徒歩30秒の好立地で、仕事帰りや買い物帰りにも気軽にお越しいただけます。ドライヘッドスパと足つぼを提供し、着替え不要・男性利用可能のため、初めての方でも安心してご利用いただけます。営業時間は9:00~23:00で、予約はお電話または公式LINEでご案内いたします。</p>
     <div class="salon-gallery-grid">
       <figure class="salon-gallery-card js-reveal" data-delay="0.08">
-        <img src="images/salon-room.jpg" alt="癒sisの完全個室の施術ルーム" loading="lazy" decoding="async">
+        <img src="images/salon-room.webp" alt="癒sisの完全個室の施術ルーム" loading="lazy" decoding="async">
         <figcaption>ゆったり過ごせる完全個室</figcaption>
       </figure>
       <figure class="salon-gallery-card js-reveal" data-delay="0.16">
-        <img src="images/salon-chair.jpg" alt="癒sisのリクライニングチェア" loading="lazy" decoding="async">
+        <img src="images/salon-chair.webp" alt="癒sisのリクライニングチェア" loading="lazy" decoding="async">
         <figcaption>くつろげるリクライニングチェア</figcaption>
       </figure>
       <figure class="salon-gallery-card js-reveal" data-delay="0.24">
-        <img src="images/salon-mirror.jpg" alt="癒sisの店内にある鏡台と照明" loading="lazy" decoding="async">
+        <img src="images/salon-mirror.webp" alt="癒sisの店内にある鏡台と照明" loading="lazy" decoding="async">
         <figcaption>落ち着いた店内の設備</figcaption>
       </figure>
     </div>

@@ -97,6 +97,16 @@ def main():
     if listed != expected_files:
         errors.append(f"blog.html published links mismatch: expected {len(expected_files)}, found {len(listed)}")
 
+    # 公開対象(ルート直下)の blog-*.html は、必ず published 記事と一致していること(下書きの流出防止)
+    published_files = {post.get("sourceFile") or f"blog-{post['slug']}.html" for post in published}
+    root_articles = {path.name for path in ROOT.glob("blog-*.html")}
+    leaked = sorted(root_articles - published_files)
+    if leaked:
+        errors.append(f"published-site article files that are not status=published (draft leak / orphan): {leaked}")
+    for path in (ROOT / "drafts").glob("*.html") if (ROOT / "drafts").is_dir() else []:
+        if "noindex" not in path.read_text(encoding="utf-8"):
+            errors.append(f"drafts/{path.name}: missing noindex")
+
     for warning in warnings:
         print(f"WARNING: {warning}")
     for error in errors:

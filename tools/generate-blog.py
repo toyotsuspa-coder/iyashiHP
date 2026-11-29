@@ -7,7 +7,26 @@ ROOT = Path(__file__).resolve().parents[1]
 POSTS_FILE = ROOT / "data" / "blog-posts.json"
 TEMPLATE_FILE = ROOT / "templates" / "blog-article.html"
 BASE_URL = "https://toyotsuspa-coder.github.io/iyashiHP/"
-MAIN_PAGES = ["", "about.html", "menu.html", "access.html", "reserve.html", "blog.html", "voice.html", "staff.html"]
+PREFERRED_PAGES = ["index.html", "about.html", "menu.html", "access.html", "reserve.html", "blog.html", "voice.html", "staff.html"]
+EXCLUDED_PAGES = {"404.html"}
+DRAFT_DIR = "drafts"  # 下書きHTMLの出力先(.gitignoreでデプロイ対象外)
+SALON_ID = BASE_URL + "#salon"
+
+
+def main_pages():
+    """トップ階層の通常ページを自動検出する(blog-*.html は記事なので除外)。新規ページも自動でsitemapに入る。"""
+    found = {p.name for p in ROOT.glob("*.html") if not p.name.startswith("blog-") and p.name not in EXCLUDED_PAGES}
+    ordered = [name for name in PREFERRED_PAGES if name in found]
+    ordered += sorted(found - set(ordered))
+    return ["" if name == "index.html" else name for name in ordered]
+
+
+def output_path(post):
+    """公開記事はルート直下、下書きは drafts/ に出力する。"""
+    name = post_url(post)
+    if post.get("status") == "draft" and not post.get("sourceFile"):
+        return ROOT / DRAFT_DIR / name
+    return ROOT / name
 
 
 def esc(value):
@@ -81,11 +100,26 @@ def render_post(post, template, by_id):
         "datePublished": post["datePublished"],
         "dateModified": post["dateModified"],
         "author": {"@type": "Organization", "name": post["authorName"]},
-        "publisher": {"@type": "Organization", "name": "ドライヘッドスパ専門店 癒sis", "url": BASE_URL},
+        "publisher": {"@type": "Organization", "@id": SALON_ID, "name": "ドライヘッドスパ専門店 癒sis", "url": BASE_URL},
         "mainEntityOfPage": canonical,
         "url": canonical,
     }
+    is_draft = post.get("status") == "draft"
+    faq_items = post.get("faq", [])
+    faq_schema = ""
+    if faq_items:
+        faq_ld = {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {"@type": "Question", "name": item["question"], "acceptedAnswer": {"@type": "Answer", "text": item["answer"]}}
+                for item in faq_items
+            ],
+        }
+        faq_schema = '<script type="application/ld+json">' + json.dumps(faq_ld, ensure_ascii=False) + "</script>"
+    head_extra = '<base href="../"><meta name="robots" content="noindex, nofollow">' if is_draft else ""
     replacements = {
+        "headExtra": head_extra, "faqSchema": faq_schema,
         "title": esc(post["title"]), "description": esc(post["description"]), "canonical": canonical,
         "category": esc(post["category"]), "intro": esc(post["intro"]), "datePublished": esc(post["datePublished"]),
         "dateModified": esc(post["dateModified"]), "primaryIntent": esc(post["primaryIntent"]),
@@ -144,18 +178,22 @@ def update_blog_index(posts):
 
 
 def update_sitemap(posts):
-    urls = []
-    for page in MAIN_PAGES:
-        path = ROOT / (page or "index.html")
-        if path.is_file():
-            urls.append(BASE_URL + page)
+    entries = []  # (url, lastmod or None)
+    latest_post = max((post["dateModified"] for post in posts), default=None)
+    for page in main_pages():
+        entries.append((BASE_URL + page, latest_post if page == "blog.html" else None))
     for post in posts:
-        path = ROOT / post_url(post)
-        if path.is_file():
-            urls.append(BASE_URL + post_url(post))
+        if (ROOT / post_url(post)).is_file():
+            entries.append((BASE_URL + post_url(post), post["dateModified"]))
+    seen = {}
+    for url, lastmod in entries:
+        seen.setdefault(url, lastmod)
     lines = ['<?xml version="1.0" encoding="UTF-8"?>', "", '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for url in dict.fromkeys(urls):
-        lines.extend(["  <url>", f"    <loc>{esc(url)}</loc>", "  </url>"])
+    for url, lastmod in seen.items():
+        lines.extend(["  <url>", f"    <loc>{esc(url)}</loc>"])
+        if lastmod:
+            lines.append(f"    <lastmod>{esc(lastmod)}</lastmod>")
+        lines.append("  </url>")
     lines.extend(["</urlset>", ""])
     (ROOT / "sitemap.xml").write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
@@ -168,8 +206,9 @@ def main():
     template = TEMPLATE_FILE.read_text(encoding="utf-8")
     generated_count = 0
     for post in posts + previews:
-        article_path = ROOT / post_url(post)
+        article_path = output_path(post)
         if not post.get("sourceFile") and not article_path.exists():
+            article_path.parent.mkdir(exist_ok=True)
             article_path.write_text(render_post(post, template, by_id), encoding="utf-8", newline="\n")
             generated_count += 1
     update_blog_index(posts)

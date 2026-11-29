@@ -13,7 +13,7 @@ python tools/validate-blog.py
 
 検証に通っても、依頼がローカル作業のみの場合は `git add`、commit、push、デプロイを行いません。公開サイトへの反映を完了したと報告するのは、実際に公開・デプロイを許可され、反映を確認した場合だけです。
 
-`published` の記事は新規HTML、`blog.html`、`sitemap.xml` に反映されます。`planned` と `draft` は一覧とsitemapに含まれませんが、現行の `tools/generate-blog.py` はdraft用HTMLもリポジトリ直下に生成します。したがって、draft HTMLをデプロイすると、一覧に載らなくてもURL直打ちで閲覧される可能性があります。ローカル限定のdraftはpush・デプロイしないでください。URLからの閲覧も防ぐ必要がある場合は、draft HTMLを公開対象外へ分離する生成方式を先に実装してください。
+`published` の記事は新規HTML、`blog.html`、`sitemap.xml`(lastmod付き)に反映されます。`planned` と `draft` は一覧とsitemapに含まれません。draftのHTMLは `drafts/` フォルダに出力され(`<meta name="robots" content="noindex">` 付き、`.gitignore` 済み)、公開サイトには出ません。プレビューはローカルで `drafts/` 内のファイルを開いて確認します。公開するときは `status` を `published` に変えて再度 `generate-blog.py` を実行すると、ルート直下に記事HTMLが作られ、一覧とsitemapにも自動で入ります(`blog.html` と `sitemap.xml` は手で編集せず、必ずスクリプトで生成します)。`about.html` などトップ階層のページは、sitemapに自動で追加されます。
 
 `sourceFile` を持つ既存記事は、本文を再生成せず、slugと公開URLを保持します。既存記事の更新を依頼された場合は、変更対象と許可範囲を確認し、依頼されていない本文やページは変更しません。
 
