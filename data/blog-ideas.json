@@ -56,7 +56,7 @@
   {"ideaId":"sleep-03","title":"寝室の温度・音・香りを確認する","category":"睡眠・リラックス","primaryIntent":"寝室環境を見直したい","targetQuery":"寝室 環境 睡眠","differentiation":"買い足し前にできる確認項目を整理","status":"planned"},
   {"ideaId":"sleep-04","title":"眠る前に考えごとが続くときのメモ習慣","category":"睡眠・リラックス","primaryIntent":"寝る前の考えごとを整理したい","targetQuery":"寝る前 考えごと メモ","differentiation":"短い記録の使い方と医療相談の境界を示す","status":"planned"},
   {"ideaId":"sleep-05","title":"昼寝を取り入れるときの時間の考え方","category":"睡眠・リラックス","primaryIntent":"昼寝の取り入れ方を知りたい","targetQuery":"昼寝 時間 生活リズム","differentiation":"生活スケジュール別に考える","status":"planned"},
-  {"ideaId":"sleep-06","title":"入浴後から就寝までの過ごし方","category":"睡眠・リラックス","primaryIntent":"入浴後の休息方法を知りたい","targetQuery":"入浴後 就寝 過ごし方","differentiation":"スマホ以外の選択肢を具体化","status":"planned"},
+  {"ideaId":"sleep-06","title":"入浴後から就寝までの過ごし方","category":"睡眠・リラックス","primaryIntent":"入浴後の休息方法を知りたい","targetQuery":"入浴後 就寝 過ごし方","differentiation":"スマホ以外の選択肢を具体化","status":"published"},
   {"ideaId":"sleep-07","title":"朝の光を浴びる習慣を始めるポイント","category":"睡眠・リラックス","primaryIntent":"朝の生活リズムを整えたい","targetQuery":"朝 光 生活リズム","differentiation":"天候や仕事時間に合わせた無理のない案","status":"planned"},
   {"ideaId":"sleep-08","title":"リラックスしやすい音の選び方","category":"睡眠・リラックス","primaryIntent":"休息中の音環境を選びたい","targetQuery":"リラックス 音 選び方","differentiation":"好みと近隣環境を考慮する設計","status":"planned"},
   {"ideaId":"sleep-09","title":"仕事と休息を切り替える帰宅後のルーティン","category":"睡眠・リラックス","primaryIntent":"帰宅後に切り替えたい","targetQuery":"帰宅後 ルーティン リラックス","differentiation":"豊津での仕事帰り利用にもつながる構成","status":"planned"},
