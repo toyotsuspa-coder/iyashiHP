@@ -136,10 +136,13 @@ a { color: inherit; }
 .gift-confirmation { min-height: 70vh; display: grid; place-items: center; padding-block: 56px; }
 .gift-message-card { width: min(100%, 720px); padding: clamp(28px, 7vw, 60px); border: 1px solid var(--gift-line); border-radius: 20px; background: var(--gift-paper); color: var(--gift-ink); box-shadow: 0 20px 60px rgba(20, 27, 46, .22); text-align: center; }
 .gift-message-mark { display: grid; width: 62px; aspect-ratio: 1; margin: 0 auto 18px; place-items: center; border-radius: 50%; background: var(--gift-deep); color: var(--gift-gold); font-size: 1.6rem; }
-.gift-message-card h1 { margin: 0 0 14px; font-size: clamp(1.65rem, 5vw, 2.4rem); }
+.gift-message-card h1 { margin: 0 0 14px; font-size: clamp(1.65rem, 4vw, 2rem); line-height: 1.55; }
+.gift-message-card h1 span { display: block; }
 .gift-message-card .gift-message-lead { color: var(--gift-green-dark); font-size: 1.08rem; font-weight: 700; }
-.gift-message-card p { color: var(--gift-muted); }
-.gift-message-card .gift-button { margin-top: 16px; }
+.gift-message-card p { margin: 14px auto; color: var(--gift-muted); }
+.gift-message-card .gift-message-copy { max-width: 580px; font-size: .9rem; line-height: 1.8; }
+.gift-message-copy span, .gift-message-lead span { display: block; }
+.gift-message-card .gift-close-note { max-width: 560px; margin: 20px auto 0; padding: 12px 16px; border: 1px solid var(--gift-line); border-radius: 10px; color: var(--gift-green-dark); font-size: .88rem; font-weight: 500; }
 .gift-ticket-area { padding: clamp(30px, 8vw, 74px) 0; }
 .gift-ticket {
   position: relative;
@@ -195,6 +198,11 @@ a { color: inherit; }
   .gift-hero h1 { font-size: clamp(1.2rem, 6vw, 1.75rem); line-height: 1.55; }
   .gift-hero h1 .gift-title-part, .gift-copy-line { display: block; }
   .gift-hero-copy { font-size: .88rem; }
+  .gift-message-card { padding: 28px 22px; }
+  .gift-message-card h1 { font-size: clamp(1.12rem, 5vw, 1.5rem); line-height: 1.6; }
+  .gift-message-card .gift-message-lead { font-size: .94rem; line-height: 1.8; }
+  .gift-message-card .gift-message-copy { font-size: .82rem; line-height: 1.75; }
+  .gift-message-card .gift-close-note { font-size: .82rem; }
   .gift-course-break { display: block; }
   .gift-course h3 .gift-title-part { display: inline-block; white-space: nowrap; }
   .gift-course-grid, .gift-steps, .gift-benefit { grid-template-columns: minmax(0, 1fr); }
