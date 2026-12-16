@@ -47,4 +47,42 @@
   document.getElementById("ticketExpiration").textContent = formatExpiration(params.get("exp"));
   document.getElementById("ticketFragrance").hidden = !course.fragrance;
   document.getElementById("ticketSampleNotice").hidden = Boolean(code);
+
+  var confirmation = document.getElementById("expirationConfirmed");
+  var lineLink = document.getElementById("ticketLineLink");
+  var ticketMessage = document.getElementById("ticketMessage");
+  var copyStatus = document.getElementById("copyStatus");
+  var copyButton = document.getElementById("copyTicketMessage");
+  ticketMessage.value = "ギフトコード番号：" + (code || "GIFT-SAMPLE") + "\n希望日時：〇月〇日（〇）〇時ごろ\nギフト券の予約をお願いします。";
+
+  confirmation.addEventListener("change", function () {
+    var confirmed = confirmation.checked;
+    lineLink.setAttribute("aria-disabled", String(!confirmed));
+    lineLink.tabIndex = confirmed ? 0 : -1;
+    if (confirmed) {
+      lineLink.href = lineLink.getAttribute("data-line-url");
+    } else {
+      lineLink.href = "#";
+    }
+  });
+
+  lineLink.addEventListener("click", function (event) {
+    if (!confirmation.checked) event.preventDefault();
+  });
+
+  copyButton.addEventListener("click", function () {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      ticketMessage.focus();
+      ticketMessage.select();
+      copyStatus.textContent = "自動コピーできません。選択した文例をコピーしてください。";
+      return;
+    }
+    navigator.clipboard.writeText(ticketMessage.value).then(function () {
+      copyStatus.textContent = "送信文例をコピーしました。";
+    }, function () {
+      ticketMessage.focus();
+      ticketMessage.select();
+      copyStatus.textContent = "自動コピーできません。選択した文例をコピーしてください。";
+    });
+  });
 })();

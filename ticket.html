@@ -27,11 +27,23 @@
         <p class="gift-ticket-content" id="ticketContent"></p>
         <p class="gift-ticket-fragrance" id="ticketFragrance" hidden>★選べる足湯の香り付き♪</p>
         <p class="gift-ticket-expiration">有効期限<strong id="ticketExpiration">ご購入日より2か月間</strong></p>
-        <!-- 公式LINE URLを変更する場合は、以下のリンク先を差し替えてください。 -->
-        <a class="gift-button" href="https://lin.ee/oOkH3GL" target="_blank" rel="noopener noreferrer">公式LINEから来店予約する</a>
         <p class="gift-ticket-sample" id="ticketSampleNotice" hidden>サンプル表示です。実際のギフト券は、受け取ったURLをご確認ください。</p>
       </div>
     </article>
+    <section class="gift-ticket-booking" aria-labelledby="ticketBookingHeading">
+      <h2 id="ticketBookingHeading">有効期限を確認して、来店予約</h2>
+      <label class="gift-ticket-confirm">
+        <input id="expirationConfirmed" type="checkbox">
+        <span>有効期限（購入日から2か月間、または指定期限日）を確認しました</span>
+      </label>
+      <p>ご予約は公式LINEから承ります。ギフトコード番号とご希望の日時をお送りください。</p>
+      <label class="gift-ticket-message-label" for="ticketMessage">送信文例（タップしてコピーできます）</label>
+      <textarea id="ticketMessage" rows="3" readonly aria-label="公式LINEへの送信文例"></textarea>
+      <button class="gift-button gift-copy-button" id="copyTicketMessage" type="button">送信文例をコピー</button>
+      <p class="gift-copy-status" id="copyStatus" aria-live="polite"></p>
+      <!-- 公式LINEのURLは data-line-url を差し替えてください。 -->
+      <a class="gift-button gift-line-button" id="ticketLineLink" data-line-url="https://lin.ee/oOkH3GL" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true" tabindex="-1">公式LINEから来店予約する</a>
+    </section>
   </main>
   <footer class="gift-footer">ドライヘッドスパ専門店 癒sis｜大阪・吹田・豊津</footer>
 </body>

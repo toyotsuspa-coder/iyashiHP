@@ -166,6 +166,17 @@ a { color: inherit; }
 .gift-ticket-expiration { margin: 26px 0 22px; padding-top: 18px; border-top: 1px dashed var(--gift-line); color: var(--gift-muted); font-size: .88rem; }
 .gift-ticket-expiration strong { display: block; margin-top: 4px; color: var(--gift-ink); font-size: 1.05rem; }
 .gift-ticket-sample { margin: 18px 0 0; color: #765a2c; font-size: .84rem; }
+.gift-ticket-booking { width: min(100%, 700px); margin: 26px auto 0; padding: clamp(22px, 5vw, 36px); border: 1px solid var(--gift-line); border-radius: 16px; background: var(--gift-night-soft); color: var(--gift-light); }
+.gift-ticket-booking h2 { margin: 0 0 14px; font-size: 1.35rem; text-align: center; }
+.gift-ticket-booking > p { color: rgba(246,242,234,.82); font-size: .9rem; }
+.gift-ticket-confirm { display: flex; align-items: flex-start; gap: 10px; padding: 14px; border: 1px solid var(--gift-line); border-radius: 10px; background: rgba(20,27,46,.3); font-size: .9rem; }
+.gift-ticket-confirm input { width: 20px; height: 20px; flex: 0 0 auto; margin: 2px 0 0; accent-color: var(--gift-green); }
+.gift-ticket-message-label { display: block; margin: 16px 0 6px; color: var(--gift-gold); font-size: .84rem; }
+.gift-ticket-booking textarea { display: block; width: 100%; padding: 12px; border: 1px solid var(--gift-line); border-radius: 8px; background: var(--gift-paper); color: var(--gift-ink); font: inherit; resize: vertical; }
+.gift-ticket-booking .gift-button { margin: 12px 8px 0 0; }
+.gift-ticket-booking .gift-line-button[aria-disabled="true"] { opacity: .48; cursor: not-allowed; pointer-events: none; }
+.gift-ticket-booking .gift-copy-button { border-color: var(--gift-gold); background: transparent; color: var(--gift-light); }
+.gift-copy-status { min-height: 1.5em; margin: 8px 0 0; color: var(--gift-gold); font-size: .82rem; }
 .gift-hero h1, .gift-section-heading h2, .gift-course h3, .gift-course-content, .gift-description,
 .gift-benefit p, .gift-step p, .gift-terms li, .gift-message-card p, .gift-ticket-course, .gift-ticket-content {
   line-break: strict;
