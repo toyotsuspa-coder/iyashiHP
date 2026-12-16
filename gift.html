@@ -8,20 +8,44 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="gift.css">
 </head>
 <body>
-  <header class="gift-wrap gift-header">
-    <a class="gift-brand" href="index.html">ドライヘッドスパ専門店 <em>癒sis</em></a>
-    <a class="gift-back" href="index.html">癒sisのサイトへ戻る</a>
+  <header class="site">
+    <div class="nav">
+      <a class="brand" href="index.html">ドライヘッドスパ専門店　<em>癒sis</em></a>
+      <div class="nav-social">
+        <a href="https://www.instagram.com/osaka_headspa_iyasis?igsi=dnJoeGFqdG5pb3M1" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+          <span class="social-icon-img icon-instagram" role="img" aria-label="Instagram"></span>
+        </a>
+        <a href="https://lin.ee/oOkH3GL" target="_blank" rel="noopener noreferrer" aria-label="公式LINE">
+          <span class="social-icon-img icon-line" role="img" aria-label="公式LINE"></span>
+        </a>
+      </div>
+      <a class="nav-tel" href="tel:05018090184" aria-label="電話をかける">TEL 050-1809-0184</a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navList" aria-label="メニューを開閉する">
+        <span class="bars"><span></span><span></span><span></span></span>
+      </button>
+      <ul id="navList">
+        <li><a href="menu.html">メニュー</a></li>
+        <li><a href="voice.html">お客様の声</a></li>
+        <li><a href="reserve.html">ご予約</a></li>
+        <li><a href="gift.html" class="active">ギフト券</a></li>
+        <li><a href="access.html">アクセス</a></li>
+        <li><a href="staff.html">スタッフ募集</a></li>
+        <li><a href="blog.html">ブログ</a></li>
+      </ul>
+      <div class="nav-utility"><span class="nav-hours">9:00~23:00</span></div>
+    </div>
   </header>
 
   <main>
     <section class="gift-hero">
       <div class="gift-hero-inner">
         <p class="gift-kicker">A GIFT OF RELAXATION</p>
-        <h1>吹田・豊津｜大切な人へのプレゼントに最適なドライヘッドスパギフト</h1>
-        <p class="gift-hero-copy">ありがとうの気持ちを、極上の眠りと癒しの時間に。誕生日や記念日、いつも頑張る方への労いに、癒sisのデジタルギフト券を贈りませんか。</p>
+        <h1><span class="gift-title-part">吹田・豊津｜大切な人への</span><wbr><span class="gift-title-part">プレゼントに最適な</span><wbr><span class="gift-title-part">ドライヘッドスパギフト</span></h1>
+        <p class="gift-hero-copy"><span class="gift-copy-line">大切な人へ、ありがとうを込めて。</span><span class="gift-copy-line">誕生日や記念日、日頃の労いに。</span><span class="gift-copy-line">極上の眠りと癒しを、</span><span class="gift-copy-line">癒sisのデジタルギフト券で。</span></p>
         <a class="gift-button" href="#gift-courses">ギフトコースを選ぶ</a>
       </div>
     </section>
@@ -36,26 +60,26 @@
         <div class="gift-course-grid">
           <article class="gift-course gift-course--featured">
             <span class="gift-badge">👑 人気No.1</span>
-            <h3>【贅沢フルコース】足湯＆全身巡りケア（計80分）</h3>
-            <p class="gift-course-content">ドライヘッドスパ60分 ＋ 足つぼ20分（計80分）</p>
+            <h3><span class="gift-title-part">【贅沢フルコース】</span><wbr><span class="gift-title-part">足湯＆全身巡りケア</span><wbr><span class="gift-title-part">（計80分）</span></h3>
+            <p class="gift-course-content">ドライヘッドスパ60分 ＋ <span class="gift-nowrap">足つぼ20分</span>（計80分）</p>
             <p class="gift-price">¥8,700<small>（税込）</small></p>
-            <p class="gift-description">立ち仕事や歩き疲れがある方、全身の巡りを整えて深く眠りたい方に一番選ばれています！（※ギフト限定★選べる足湯の香り付き♪）</p>
+            <p class="gift-description">立ち仕事や歩き疲れがある方、全身の巡りを整えて深く眠りたい方に一番選ばれています！<span class="gift-course-break"><span class="gift-nowrap">（※ギフト限定★</span><span class="gift-nowrap">選べる足湯の香り付き♪）</span></span></p>
             <a class="gift-button" href="https://square.link/u/kxlJLkTg" target="_blank" rel="noopener noreferrer">このギフトを贈る</a>
           </article>
           <article class="gift-course">
             <span class="gift-badge">✨ リフトアップ＆眼精疲労</span>
-            <h3>リフトアップ＆眼精疲労ケア（計70分）</h3>
-            <p class="gift-course-content">ドライヘッドスパ60分 ＋ 顔ツボ10分（計70分）</p>
+            <h3><span class="gift-title-part">リフトアップ＆</span><wbr><span class="gift-title-part">眼精疲労ケア</span><wbr><span class="gift-title-part">（計70分）</span></h3>
+            <p class="gift-course-content">ドライヘッドスパ60分 ＋ <span class="gift-nowrap">顔ツボ10分</span>（計70分）</p>
             <p class="gift-price">¥7,600<small>（税込）</small></p>
-            <p class="gift-description">パソコン・スマホ疲れが溜まっている方や、お顔のむくみ・首肩の重さをスッキリさせたい方に大人気です！</p>
+            <p class="gift-description">パソコン・スマホ疲れが溜まっている方や、<span class="gift-nowrap">お顔のむくみ</span>・首肩の重さをスッキリさせたい方に大人気です！</p>
             <a class="gift-button" href="https://square.link/u/O5nnB3p2" target="_blank" rel="noopener noreferrer">このギフトを贈る</a>
           </article>
           <article class="gift-course">
             <span class="gift-badge">✨ リフトアップ＆眼精疲労</span>
-            <h3>リフトアップ＆眼精疲労ケア（計90分）</h3>
-            <p class="gift-course-content">ドライヘッドスパ80分 ＋ 顔ツボ10分（計90分）</p>
+            <h3><span class="gift-title-part">リフトアップ＆</span><wbr><span class="gift-title-part">眼精疲労ケア</span><wbr><span class="gift-title-part">（計90分）</span></h3>
+            <p class="gift-course-content">ドライヘッドスパ80分 ＋ <span class="gift-nowrap">顔ツボ10分</span>（計90分）</p>
             <p class="gift-price">¥9,300<small>（税込）</small></p>
-            <p class="gift-description">贅沢90分コースで、極上の眠りへ♪パソコン・スマホ疲れが溜まっている方や、お顔のむくみ・首肩の重さをスッキリさせたい方に大人気です！</p>
+            <p class="gift-description">贅沢90分コースで、極上の眠りへ♪<span class="gift-course-break">パソコン・スマホ疲れが溜まっている方や、<span class="gift-nowrap">お顔のむくみ</span>・首肩の重さをスッキリさせたい方に大人気です！</span></p>
             <a class="gift-button" href="https://square.link/u/ok5rew6V" target="_blank" rel="noopener noreferrer">このギフトを贈る</a>
           </article>
         </div>
@@ -71,18 +95,18 @@
         <div class="gift-course-grid">
           <article class="gift-course">
             <span class="gift-badge">🌿 6,800円｜まずは気軽に贈れる</span>
-            <h3>【極上寝落ち体験】スタンダード（60分）</h3>
+            <h3><span class="gift-title-part">【極上寝落ち体験】</span><wbr><span class="gift-title-part">スタンダード</span><wbr><span class="gift-title-part">（60分）</span></h3>
             <p class="gift-course-content">ドライヘッドスパ60分</p>
             <p class="gift-price">¥6,800<small>（税込）</small></p>
-            <p class="gift-description">ちょっとしたお礼や誕生日プレゼントに最適！頭皮をじっくり引き上げ、ぐっすり眠れる至福の60分を贈れます。</p>
+            <p class="gift-description">ちょっとしたお礼や誕生日プレゼントに最適！頭皮をじっくり引き上げ、<span class="gift-nowrap">ぐっすり眠れる</span>至福の60分を贈れます。</p>
             <a class="gift-button" href="https://square.link/u/rQks6Gdg" target="_blank" rel="noopener noreferrer">このギフトを贈る</a>
           </article>
           <article class="gift-course">
             <span class="gift-badge">💎 12,000円｜特別な記念日に</span>
-            <h3>【極上プレミアム】限界疲労リセット（計120分）</h3>
-            <p class="gift-course-content">ドライヘッドスパ110分 ＋ 顔ツボ10分（計120分）</p>
+            <h3><span class="gift-title-part">【極上プレミアム】</span><wbr><span class="gift-title-part">限界疲労リセット</span><wbr><span class="gift-title-part">（計120分）</span></h3>
+            <p class="gift-course-content">ドライヘッドスパ110分 ＋ <span class="gift-nowrap">顔ツボ10分</span>（計120分）</p>
             <p class="gift-price">¥12,000<small>（税込）</small></p>
-            <p class="gift-description">いつも頑張っている大切な方への特別なご褒美に。2時間たっぷりかけて頭・首・肩・お顔まで癒すフルコースのギフトです。</p>
+            <p class="gift-description">いつも頑張っている大切な方への特別なご褒美に。2時間たっぷりかけて<span class="gift-nowrap">頭・首・肩</span>・お顔まで癒すフルコースのギフトです。</p>
             <a class="gift-button" href="https://square.link/u/lzjyXQQq" target="_blank" rel="noopener noreferrer">このギフトを贈る</a>
           </article>
         </div>
@@ -133,8 +157,8 @@
           <ul>
             <li>有効期限はご購入日より2か月間です。</li>
             <li>ご利用は予約制です。ご来店前に公式LINEからご予約ください。</li>
-            <li>ご予約の変更・キャンセルは、事前に公式LINEよりご連絡ください。</li>
-            <li>ギフト券の換金・返金はできません。他の割引との併用はご予約時にご確認ください。</li>
+            <li>お支払い完了後のキャンセル（ギフト券の返金）は承っておりません。</li>
+            <li>ギフト券の換金はできません。</li>
           </ul>
         </div>
       </div>
@@ -142,5 +166,6 @@
   </main>
 
   <footer class="gift-footer">ドライヘッドスパ専門店 癒sis｜大阪・吹田・豊津</footer>
+  <script src="script.js" defer></script>
 </body>
 </html>

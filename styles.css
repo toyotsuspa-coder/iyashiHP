@@ -67,8 +67,23 @@ header.site{
   font-size:.85rem;letter-spacing:.06em;
   padding-bottom:4px;border-bottom:1px solid transparent;
 }
+.nav a[href="reserve.html"],.nav a[href="gift.html"]{
+  display:inline-block;
+  padding:6px 10px;
+  border:1px solid transparent;
+  border-radius:999px;
+  transition:color .22s ease,background-color .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s ease;
+}
 .nav a:hover{color:var(--gold-soft);}
 .nav a.active{color:var(--gold-soft);border-bottom-color:var(--gold-soft);}
+.nav a[href="reserve.html"]:hover,.nav a[href="gift.html"]:hover,
+.nav a[href="reserve.html"]:focus-visible,.nav a[href="gift.html"]:focus-visible{
+  color:var(--gold-soft);
+  border-color:rgba(217,198,154,.55);
+  background:rgba(185,154,91,.12);
+  box-shadow:0 5px 16px rgba(0,0,0,.18);
+  transform:translateY(-1px);
+}
 /* ---- hamburger toggle (shown on mobile only) ---- */
 .nav-toggle{
   display:none;
