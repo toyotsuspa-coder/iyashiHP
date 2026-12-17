@@ -108,6 +108,7 @@ a { color: inherit; }
 .gift-description { flex: 1; margin: 8px 0 20px; color: var(--gift-muted); font-size: .91rem; }
 .gift-course .gift-button { width: 100%; }
 .gift-note { margin: 22px 0 0; color: rgba(246,242,234,.76); font-size: .84rem; text-align: center; }
+.gift-note span { display: inline; }
 .gift-benefit {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -119,7 +120,8 @@ a { color: inherit; }
   background: var(--gift-paper);
   color: var(--gift-ink);
 }
-.gift-benefit-mark { display: grid; width: 72px; aspect-ratio: 1; place-items: center; border-radius: 50%; background: var(--gift-deep); color: var(--gift-gold); font-size: 1.8rem; }
+.gift-benefit-mark { display: grid; width: 72px; aspect-ratio: 1; place-items: center; color: var(--gift-ink); }
+.gift-benefit-mark svg { display: block; width: 100%; height: auto; }
 .gift-benefit .gift-kicker { color: var(--gift-green-dark); }
 .gift-benefit h2 { margin: 0 0 8px; font-size: 1.45rem; }
 .gift-benefit p { margin: 0; color: var(--gift-muted); }
@@ -212,6 +214,7 @@ a { color: inherit; }
   .gift-course h3 .gift-title-part { display: inline-block; white-space: nowrap; }
   .gift-course-grid, .gift-steps, .gift-benefit { grid-template-columns: minmax(0, 1fr); }
   .gift-benefit-mark { width: 58px; }
+  .gift-note span { display: block; }
   .gift-ticket::before, .gift-ticket::after { top: 65%; }
 }
 @media (prefers-reduced-motion: reduce) {
