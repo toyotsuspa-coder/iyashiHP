@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="gift.css">
-  <script src="ticket.js?v=20261218-hot-eye-mask" defer></script>
+  <link rel="stylesheet" href="gift.css?v=20261218-ticket-gold-bow">
+  <script src="ticket.js?v=20261218-ticket-use-confirm" defer></script>
 </head>
 <body>
   <header class="gift-wrap gift-header">
@@ -17,34 +17,146 @@
     <a class="gift-back" href="gift.html">ギフト券のご案内</a>
   </header>
   <main class="gift-wrap gift-ticket-area">
-    <article class="gift-ticket" aria-label="デジタルギフトチケット">
-      <div class="gift-ticket-top">
-        <h1>ドライヘッドスパ専門店 癒sis</h1>
-      </div>
-      <div class="gift-ticket-body">
-        <p class="gift-ticket-code" id="ticketCode">GIFT-SAMPLE</p>
-        <p class="gift-ticket-course" id="ticketCourse">読み込み中...</p>
-        <p class="gift-ticket-content" id="ticketContent"></p>
-        <p class="gift-ticket-fragrance" id="ticketFragrance" hidden>★選べる足湯の香り付き♪</p>
-        <p class="gift-ticket-expiration">有効期限<strong id="ticketExpiration">ご購入日より2か月間</strong></p>
-        <p class="gift-ticket-sample" id="ticketSampleNotice" hidden>サンプル表示です。実際のギフト券は、受け取ったURLをご確認ください。</p>
-      </div>
-    </article>
+    <div class="gift-ticket-stage">
+      <svg class="gift-ticket-sparkle-defs" aria-hidden="true"><symbol id="giftTicketSparkleMark" viewBox="0 0 48 48"><path d="M24 3c1 8 1 14 0 20 6-2 12-2 21 1-8 2-14 2-21 0 2 7 2 13 0 21-2-8-2-14 0-21-7 2-13 2-21 0 8-3 14-3 21 0-2-7-2-13 0-21Z"/><path d="M10 10c2 1 3 2 4 4m24 19c1 2 2 3 4 4"/></symbol></svg>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--one" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--two" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--three" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--four" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--five" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--six" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--seven" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--eight" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--nine" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--ten" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--eleven" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--twelve" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--thirteen" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--fourteen" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--fifteen" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--sixteen" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--seventeen" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <span class="gift-ticket-sparkle gift-ticket-sparkle--eighteen" aria-hidden="true"><svg><use href="#giftTicketSparkleMark"></use></svg></span>
+      <svg class="gift-ticket-bow" viewBox="0 0 320 300" aria-hidden="true">
+        <defs>
+          <linearGradient id="giftRibbonLoopGradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fff0c8"/>
+            <stop offset=".18" stop-color="#c59a4c"/>
+            <stop offset=".32" stop-color="#fff5d8"/>
+            <stop offset=".48" stop-color="#d8b260"/>
+            <stop offset=".64" stop-color="#98702f"/>
+            <stop offset=".8" stop-color="#f2d996"/>
+            <stop offset="1" stop-color="#b8873c"/>
+          </linearGradient>
+          <linearGradient id="giftRibbonTailGradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#f3d996"/>
+            <stop offset=".2" stop-color="#a77a31"/>
+            <stop offset=".38" stop-color="#fff2c7"/>
+            <stop offset=".58" stop-color="#d1a74e"/>
+            <stop offset=".78" stop-color="#896127"/>
+            <stop offset="1" stop-color="#e8ca83"/>
+          </linearGradient>
+          <linearGradient id="giftRibbonKnotGradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#fff5d7"/>
+            <stop offset=".35" stop-color="#dfbd73"/>
+            <stop offset=".7" stop-color="#a77932"/>
+            <stop offset="1" stop-color="#795520"/>
+          </linearGradient>
+          <linearGradient id="giftRibbonSheenGradient" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#fff8df" stop-opacity="0"/>
+            <stop offset=".45" stop-color="#fffdf0" stop-opacity=".92"/>
+            <stop offset="1" stop-color="#fff8df" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path class="gift-ribbon-tail" d="M148 96C132 132 118 165 116 198C114 229 99 263 70 294L65 253L29 276C47 239 61 209 79 181C99 150 124 119 148 96Z"/>
+        <path class="gift-ribbon-tail" d="M172 96C191 124 207 153 225 180C246 211 270 232 305 248L263 254L251 294C224 273 202 250 188 222C171 188 161 145 172 96Z"/>
+        <path class="gift-ribbon-loop" d="M151 100C125 81 83 37 45 17C25 7 15 17 11 40C5 72 9 111 23 134C41 162 84 164 118 140C138 126 148 110 151 100Z"/>
+        <path class="gift-ribbon-loop" d="M169 100C195 81 237 37 275 17C295 7 305 17 309 40C315 72 311 111 297 134C279 162 236 164 202 140C182 126 172 110 169 100Z"/>
+        <path class="gift-ribbon-fold" d="M149 96C119 73 72 43 34 47C20 49 14 61 12 80C25 63 42 60 60 65C98 76 128 93 151 108Z"/>
+        <path class="gift-ribbon-fold" d="M171 96C201 73 248 43 286 47C300 49 306 61 308 80C295 63 278 60 260 65C222 76 192 93 169 108Z"/>
+        <path class="gift-ribbon-sheen" d="M23 49C30 23 43 15 62 22C92 33 119 68 143 91C111 67 86 46 59 38C42 33 30 39 23 57Z"/>
+        <path class="gift-ribbon-sheen" d="M297 49C290 23 277 15 258 22C228 33 201 68 177 91C209 67 234 46 261 38C278 33 290 39 297 57Z"/>
+        <path class="gift-ribbon-sheen" d="M141 112C128 141 115 170 113 198C111 221 99 250 78 278C91 250 98 225 100 204C104 168 124 136 141 112Z"/>
+        <path class="gift-ribbon-sheen" d="M179 111C193 137 210 163 227 187C245 211 267 232 296 247L278 250C253 230 232 210 216 185C198 158 185 131 179 111Z"/>
+        <path class="gift-ribbon-knot" d="M146 78C151 68 165 66 176 73C188 81 187 97 181 108C176 120 165 128 155 121C143 112 137 92 146 78Z"/>
+        <path class="gift-ribbon-line" d="M24 39C51 32 92 60 129 91M296 39C269 32 228 60 191 91M22 117C52 145 93 149 129 119M298 117C268 145 227 149 191 119M83 171C104 144 129 118 148 105M237 171C216 144 191 118 172 105"/>
+        <path class="gift-ribbon-line" d="M150 80C157 75 165 76 170 82M149 91C156 100 160 111 162 119"/>
+        <path class="gift-ribbon-piping" d="M17 43C10 76 15 111 29 132M303 43C310 76 305 111 291 132M37 265L66 246M282 239L298 247"/>
+      </svg>
+      <article class="gift-ticket" aria-label="デジタルギフトチケット">
+        <div class="gift-ticket-overlay" id="ticketOverlay" role="status" hidden>有効期限切れ</div>
+        <div class="gift-ticket-top">
+          <h1><span class="gift-nowrap">ドライヘッドスパ</span>専門店 癒sis</h1>
+        </div>
+        <div class="gift-ticket-body">
+          <p class="gift-ticket-code" id="ticketCode">V9000-GIFT002A（サンプル）</p>
+          <p class="gift-ticket-course" id="ticketCourse">9,000円分ギフトチケット</p>
+          <p class="gift-ticket-content">どのメニューにも充当できます。</p>
+          <p class="gift-ticket-expiration">有効期限<strong id="ticketExpiration">ご購入日より2か月間</strong></p>
+          <p class="gift-ticket-sample" id="ticketSampleNotice" hidden>※こちらは表示サンプルです。実際のチケット番号はLINEでお送りしたコードをご確認ください</p>
+          <p class="gift-ticket-used" id="ticketUsedStatus" hidden></p>
+          <p class="gift-ticket-device-note" id="ticketDeviceNote" hidden>使用済み状態は端末に保存されます。別端末での二重利用防止のため店舗側でもコードを管理しています</p>
+        </div>
+      </article>
+    </div>
     <section class="gift-ticket-booking" aria-labelledby="ticketBookingHeading">
-      <h2 id="ticketBookingHeading">有効期限を確認して、来店予約</h2>
+      <h2 id="ticketBookingHeading">有効期限を確認して、<span class="gift-nowrap">来店予約</span></h2>
       <label class="gift-ticket-confirm">
         <input id="expirationConfirmed" type="checkbox">
-        <span>有効期限（購入日から2か月間、または指定期限日）を確認しました</span>
+        <span>有効期限を確認しました</span>
       </label>
-      <p>ご予約は公式LINEから承ります。ギフトコード番号とご希望の日時をお送りください。</p>
-      <label class="gift-ticket-message-label" for="ticketMessage">送信文例（タップしてコピーできます）</label>
-      <textarea id="ticketMessage" rows="3" readonly aria-label="公式LINEへの送信文例"></textarea>
-      <button class="gift-button gift-copy-button" id="copyTicketMessage" type="button">送信文例をコピー</button>
+      <p class="gift-ticket-state" id="ticketState" role="status" aria-live="polite">有効期限を確認すると、予約ボタンが有効になります。</p>
+      <p>有効期限を確認後、予約ページからご希望の日時をお選びください。</p>
+      <label class="gift-ticket-message-label" for="ticketMessage">予約時の備考欄に貼り付ける文例</label>
+      <textarea id="ticketMessage" rows="3" aria-label="予約時の備考欄に貼り付ける文例"></textarea>
+      <button class="gift-button gift-copy-button" id="copyTicketMessage" type="button">備考欄の文例をコピー</button>
       <p class="gift-copy-status" id="copyStatus" aria-live="polite"></p>
-      <!-- 公式LINEのURLは data-line-url を差し替えてください。 -->
-      <a class="gift-button gift-line-button" id="ticketLineLink" data-line-url="https://lin.ee/oOkH3GL" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true" tabindex="-1">公式LINEから来店予約する</a>
+      <a class="gift-button gift-line-button" id="ticketLineLink" target="_blank" rel="noopener noreferrer" aria-disabled="true" tabindex="-1">日程を予約する</a>
+      <button class="gift-button gift-use-button" id="markTicketUsed" type="button">このチケットを使用済みにする</button>
+    </section>
+    <section class="gift-ticket-guide" aria-labelledby="ticketGuideHeading">
+      <h2 id="ticketGuideHeading">メニュー＆ギフトルール</h2>
+      <h3>【ギフトコース一覧】</h3>
+      <ul>
+        <li>60分コース（寝落ちヘッドスパ）：6,800円</li>
+        <li>70分コース（ヘッド60分＋顔ツボ10分）：7,800円</li>
+        <li>80分コース（人気No.1・足つぼ20分＋ヘッド60分／足湯と選べる香り付き♪）：8,700円</li>
+        <li>90分コース（ヘッド80分＋顔ツボ10分）：9,300円</li>
+        <li>120分コース（ヘッド110分＋顔ツボ10分／ホットアイマスク付き♪）：12,000円</li>
+      </ul>
+      <h3>【ギフト限定オプション】</h3>
+      <p class="gift-ticket-guide-note">（4つの中からお好きなオプションを2つお選びいただけます）</p>
+      <ul>
+        <li>【ギフト限定】足湯★選べる香り♪</li>
+        <li>【ギフト限定】ホットアイマスク</li>
+        <li>【ギフト限定】顔ツボ＆首肩ケア</li>
+        <li>【ギフト限定】スペシャルドリンク</li>
+      </ul>
+      <h3>【ご利用ルール】</h3>
+      <ul>
+        <li>1回使い切り／換金・おつり・残高繰越なし</li>
+        <li>メニュー追加などで券面金額を上回った場合は、超過分を店頭で差額精算いたします</li>
+      </ul>
     </section>
   </main>
+  <dialog class="gift-ticket-use-dialog" id="ticketUseDialog" aria-labelledby="ticketUseDialogHeading">
+    <div id="ticketUseWarningStep">
+      <h2 id="ticketUseDialogHeading">【ご確認ください】</h2>
+      <p>必ず当日ご来店の際にスタッフの前で行ってください。一度使用済みにすると無効になります。</p>
+      <div class="gift-ticket-dialog-actions">
+        <button class="gift-button gift-button--light" id="cancelTicketUse" type="button">キャンセル</button>
+        <button class="gift-button" id="continueTicketUse" type="button">OK</button>
+      </div>
+    </div>
+    <div id="ticketUseConfirmStep" hidden>
+      <h2>最終確認</h2>
+      <p>このチケットを使用済みにしますか？この操作は取り消せません。</p>
+      <div class="gift-ticket-dialog-actions">
+        <button class="gift-button gift-button--light" id="cancelTicketUseConfirm" type="button">戻る</button>
+        <button class="gift-button" id="confirmTicketUse" type="button">使用済みにする</button>
+      </div>
+    </div>
+  </dialog>
   <footer class="gift-footer">ドライヘッドスパ専門店 癒sis｜大阪・吹田・豊津</footer>
 </body>
 </html>
