@@ -14,7 +14,7 @@
   var storageKey = 'iyashi_gift_used_' + code;
   var usedRecord = null;
   var storageError = false;
-  var squareBookingUrl = 'https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services';
+  var squareBookingUrl = 'https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services/NNRXAP4BYMJNEOGXGNNG35J4';
 
   var ticket = document.querySelector('.gift-ticket');
   var ticketOverlay = document.getElementById('ticketOverlay');
