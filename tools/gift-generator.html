@@ -89,8 +89,6 @@
     }
     input[readonly], textarea[readonly] { background: #faf8f3; }
     .help { margin: 6px 0 0; color: var(--muted); font-size: .8rem; }
-    .inline-controls { display: flex; gap: 8px; align-items: stretch; }
-    .inline-controls input { flex: 1; min-width: 0; }
     .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
     .button {
       display: inline-flex;
@@ -136,8 +134,8 @@
       .shell { width: min(100% - 24px, 920px); padding-top: 26px; }
       .form-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
       .field--wide { grid-column: auto; }
-      .inline-controls, .output-row { flex-direction: column; }
-      .inline-controls .button, .output-row .button { width: 100%; }
+      .output-row { flex-direction: column; }
+      .output-row .button { width: 100%; }
       .actions .button { width: 100%; }
       .staff-warning { padding: 12px 14px; font-size: .8rem; }
     }
@@ -222,10 +220,7 @@
 
         <div class="field field--wide">
           <label for="baseCode">発行番号（自動生成）</label>
-          <div class="inline-controls">
-            <input id="baseCode" name="baseCode" type="text" maxlength="28" autocomplete="off" spellcheck="false" aria-describedby="baseCodeHelp" readonly required>
-            <button class="button button--secondary button--small" id="randomizeBaseCode" type="button">番号を再生成</button>
-          </div>
+          <input id="baseCode" name="baseCode" type="text" maxlength="28" autocomplete="off" spellcheck="false" aria-describedby="baseCodeHelp" readonly required>
           <p class="help" id="baseCodeHelp">購入日8桁-ランダム8文字-同日連番（01〜）。発行コードの末尾にA（受け手用）／B（送り主様用）が付きます。</p>
         </div>
       </div>
@@ -654,15 +649,6 @@
       exportRecordsButton.addEventListener('click', exportIssuanceRecords);
       clearRecordsButton.addEventListener('click', clearPurchaserRecords);
 
-      document.getElementById('randomizeBaseCode').addEventListener('click', function () {
-        try {
-          baseCodeInput.value = makeRandomBaseCode(purchaseDateInput.value);
-          showStatus(formStatus, '発行番号を再生成しました。', false);
-        } catch (error) {
-          showStatus(formStatus, error.message || '発行番号を生成できませんでした。', true);
-        }
-      });
-
       purchaseDateInput.addEventListener('change', function () {
         if (!parseLocalDate(purchaseDateInput.value)) {
           showStatus(formStatus, '購入日を正しく入力してください。', true);
@@ -701,7 +687,7 @@
         var dateDigits = purchaseDateInput.value.replace(/-/g, '');
         var baseCodeMatch = /^(\d{8})-([A-Z0-9]{8})-(\d{2,})$/.exec(baseCode);
         if (!baseCodeMatch || baseCodeMatch[1] !== dateDigits || baseCode.length > 28) {
-          showStatus(formStatus, '発行番号の形式が購入日と一致しません。番号を再生成してください。', true);
+          showStatus(formStatus, '発行番号の形式が購入日と一致しません。ページを再読み込みして再度お試しください。', true);
           return;
         }
         if (Number(baseCodeMatch[3]) !== getNextDailySequence(dateDigits)) {
@@ -769,7 +755,7 @@
           baseCodeInput.value = makeRandomBaseCode(purchaseDateInput.value);
           showStatus(formStatus, '発行しました。次の発行番号も準備しました。購入者名とコードは下の一覧にも保存されています。', false);
         } catch (error) {
-          showStatus(formStatus, '発行しましたが、次の番号を生成できませんでした。番号を再生成してください。', true);
+          showStatus(formStatus, '発行しましたが、次の番号を生成できませんでした。ページを再読み込みしてください。', true);
         }
         resultPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
