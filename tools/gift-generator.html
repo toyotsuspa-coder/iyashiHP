@@ -126,6 +126,7 @@
     .history-table th, .history-table td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; }
     .history-table th { background: #f5f0e5; color: #765a2c; }
     .history-table td { color: var(--ink); }
+    .history-table input[type="checkbox"] { width: 18px; min-height: 18px; padding: 0; accent-color: var(--gold); }
     .history-empty { margin: 16px 0 0; color: var(--muted); font-size: .9rem; }
     [hidden] { display: none !important; }
     .footer-note { margin: 18px 0 0; color: rgba(255,253,249,.72); font-size: .8rem; text-align: center; }
@@ -289,6 +290,7 @@
         <div class="history-actions">
           <button class="button button--secondary button--small" id="exportRecords" type="button">CSVを書き出す</button>
           <button class="button button--secondary button--small" id="exportAllRecords" type="button">本番・テストを抽出</button>
+          <button class="button button--secondary button--small" id="deleteSelectedRecords" type="button" disabled>選択した本番を削除</button>
           <button class="button button--secondary button--small" id="clearPurchaserRecords" type="button">購入者一覧を削除</button>
         </div>
       </div>
@@ -297,6 +299,7 @@
         <table class="history-table">
           <thead>
             <tr>
+              <th scope="col"><input type="checkbox" id="selectAllIssuanceRecords" aria-label="本番発行記録をすべて選択"></th>
               <th scope="col">購入者名</th>
               <th scope="col">金額</th>
               <th scope="col">購入日</th>
@@ -317,6 +320,7 @@
         <h2 id="testIssuanceHistoryHeading">テスト発行記録</h2>
         <div class="history-actions">
           <button class="button button--secondary button--small" id="exportTestRecords" type="button">テストCSVを書き出す</button>
+          <button class="button button--secondary button--small" id="deleteSelectedTestRecords" type="button" disabled>選択したテストを削除</button>
           <button class="button button--secondary button--small" id="clearTestRecords" type="button">テスト記録を削除</button>
         </div>
       </div>
@@ -325,6 +329,7 @@
         <table class="history-table">
           <thead>
             <tr>
+              <th scope="col"><input type="checkbox" id="selectAllTestIssuanceRecords" aria-label="テスト発行記録をすべて選択"></th>
               <th scope="col">購入者名</th>
               <th scope="col">金額</th>
               <th scope="col">購入日</th>
@@ -375,6 +380,10 @@
       var exportRecordsButton = document.getElementById('exportRecords');
       var exportAllRecordsButton = document.getElementById('exportAllRecords');
       var exportTestRecordsButton = document.getElementById('exportTestRecords');
+      var deleteSelectedRecordsButton = document.getElementById('deleteSelectedRecords');
+      var deleteSelectedTestRecordsButton = document.getElementById('deleteSelectedTestRecords');
+      var selectAllIssuanceRecords = document.getElementById('selectAllIssuanceRecords');
+      var selectAllTestIssuanceRecords = document.getElementById('selectAllTestIssuanceRecords');
       var clearRecordsButton = document.getElementById('clearPurchaserRecords');
       var clearTestRecordsButton = document.getElementById('clearTestRecords');
       var issuedBases = new Set();
@@ -383,6 +392,8 @@
       var testIssuedBases = new Set();
       var testIssuanceRecords = [];
       var testStorageAvailable = true;
+      var selectedIssuanceBases = new Set();
+      var selectedTestIssuanceBases = new Set();
 
       function showStatus(element, message, isError) {
         element.textContent = message;
@@ -429,10 +440,25 @@
           typeof record.senderCouponUrl === 'string');
       }
 
-      function renderIssuanceRows(records, body) {
+      function renderIssuanceRows(records, body, selectedBases, isTest) {
         while (body.firstChild) body.removeChild(body.firstChild);
         records.slice().reverse().forEach(function (record) {
           var row = document.createElement('tr');
+          var selectCell = document.createElement('td');
+          var checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = selectedBases.has(record.baseCode);
+          checkbox.setAttribute('aria-label', '発行記録を選択: ' + record.recipientCode);
+          checkbox.addEventListener('change', function () {
+            if (checkbox.checked) {
+              selectedBases.add(record.baseCode);
+            } else {
+              selectedBases.delete(record.baseCode);
+            }
+            updateSelectedDeleteButton(isTest);
+          });
+          selectCell.appendChild(checkbox);
+          row.appendChild(selectCell);
           [
             record.purchaserSurname + ' ' + record.purchaserGivenName,
             new Intl.NumberFormat('ja-JP').format(Number(record.amount)) + '円',
@@ -450,22 +476,50 @@
       }
 
       function renderIssuanceHistory() {
-        renderIssuanceRows(issuanceRecords, historyBody);
+        selectedIssuanceBases = new Set(Array.from(selectedIssuanceBases).filter(function (baseCode) {
+          return issuanceRecords.some(function (record) { return record.baseCode === baseCode; });
+        }));
+        renderIssuanceRows(issuanceRecords, historyBody, selectedIssuanceBases, false);
         historyPanel.hidden = issuanceRecords.length === 0;
         historyCount.textContent = issuanceRecords.length + '件（このブラウザーに保存）';
         historyEmpty.hidden = issuanceRecords.length !== 0;
         exportRecordsButton.disabled = issuanceRecords.length === 0;
         exportAllRecordsButton.disabled = issuanceRecords.length === 0 && testIssuanceRecords.length === 0;
         clearRecordsButton.disabled = issuanceRecords.length === 0;
+        updateSelectedDeleteButton(false);
+        selectAllIssuanceRecords.checked = issuanceRecords.length > 0 &&
+          issuanceRecords.every(function (record) { return selectedIssuanceBases.has(record.baseCode); });
+        selectAllIssuanceRecords.disabled = issuanceRecords.length === 0;
       }
 
       function renderTestIssuanceHistory() {
-        renderIssuanceRows(testIssuanceRecords, testHistoryBody);
+        selectedTestIssuanceBases = new Set(Array.from(selectedTestIssuanceBases).filter(function (baseCode) {
+          return testIssuanceRecords.some(function (record) { return record.baseCode === baseCode; });
+        }));
+        renderIssuanceRows(testIssuanceRecords, testHistoryBody, selectedTestIssuanceBases, true);
         testHistoryPanel.hidden = testIssuanceRecords.length === 0;
         testHistoryCount.textContent = testIssuanceRecords.length + '件（テスト用に保存）';
         exportTestRecordsButton.disabled = testIssuanceRecords.length === 0;
         exportAllRecordsButton.disabled = issuanceRecords.length === 0 && testIssuanceRecords.length === 0;
         clearTestRecordsButton.disabled = testIssuanceRecords.length === 0;
+        updateSelectedDeleteButton(true);
+        selectAllTestIssuanceRecords.checked = testIssuanceRecords.length > 0 &&
+          testIssuanceRecords.every(function (record) { return selectedTestIssuanceBases.has(record.baseCode); });
+        selectAllTestIssuanceRecords.disabled = testIssuanceRecords.length === 0;
+      }
+
+      function updateSelectedDeleteButton(isTest) {
+        var selectedBases = isTest ? selectedTestIssuanceBases : selectedIssuanceBases;
+        var button = isTest ? deleteSelectedTestRecordsButton : deleteSelectedRecordsButton;
+        var records = isTest ? testIssuanceRecords : issuanceRecords;
+        var selectAll = isTest ? selectAllTestIssuanceRecords : selectAllIssuanceRecords;
+        button.disabled = selectedBases.size === 0;
+        button.textContent = selectedBases.size === 0
+          ? (isTest ? '選択したテストを削除' : '選択した本番を削除')
+          : (isTest ? '選択したテストを削除（' + selectedBases.size + '件）' : '選択した本番を削除（' + selectedBases.size + '件）');
+        selectAll.checked = records.length > 0 &&
+          records.every(function (record) { return selectedBases.has(record.baseCode); });
+        selectAll.indeterminate = selectedBases.size > 0 && !selectAll.checked;
       }
 
       function readIssuanceData(storageKey) {
@@ -710,6 +764,39 @@
         showStatus(formStatus, '本番・テストの発行記録をスプレッドシート用CSVで一括書き出しました。「発行区分」で区分できます。', false);
       }
 
+      function deleteSelectedIssuanceRecords(isTest) {
+        var records = isTest ? testIssuanceRecords : issuanceRecords;
+        var selectedBases = isTest ? selectedTestIssuanceBases : selectedIssuanceBases;
+        var storageKey = isTest ? TEST_ISSUED_BASES_KEY : ISSUED_BASES_KEY;
+        var bases = isTest ? testIssuedBases : issuedBases;
+        if (selectedBases.size === 0) return;
+        var count = selectedBases.size;
+        var label = isTest ? 'テスト発行記録' : '本番の発行記録';
+        if (!window.confirm(label + 'を選択中の' + count + '件削除しますか？発行済み番号の重複チェック履歴は保持されます。')) return;
+        var nextRecords = records.filter(function (record) {
+          return !selectedBases.has(record.baseCode);
+        });
+        try {
+          window.localStorage.setItem(storageKey, JSON.stringify({
+            bases: Array.from(bases),
+            records: nextRecords
+          }));
+        } catch (error) {
+          showStatus(formStatus, '選択した発行記録を削除できませんでした。ブラウザーの保存設定を確認してください。', true);
+          return;
+        }
+        if (isTest) {
+          testIssuanceRecords = nextRecords;
+          selectedTestIssuanceBases = new Set();
+          renderTestIssuanceHistory();
+        } else {
+          issuanceRecords = nextRecords;
+          selectedIssuanceBases = new Set();
+          renderIssuanceHistory();
+        }
+        showStatus(formStatus, '選択した' + label + 'を' + count + '件削除しました。発行済み番号の重複チェック履歴は残っています。', false);
+      }
+
       function clearPurchaserRecords() {
         if (issuanceRecords.length === 0) return;
         if (!window.confirm('購入者名を含む発行記録をこのブラウザーから削除しますか？発行済み番号の重複チェック履歴は保持されます。')) return;
@@ -819,6 +906,30 @@
       exportRecordsButton.addEventListener('click', exportIssuanceRecords);
       exportAllRecordsButton.addEventListener('click', exportAllIssuanceRecords);
       exportTestRecordsButton.addEventListener('click', exportTestIssuanceRecords);
+      deleteSelectedRecordsButton.addEventListener('click', function () {
+        deleteSelectedIssuanceRecords(false);
+      });
+      deleteSelectedTestRecordsButton.addEventListener('click', function () {
+        deleteSelectedIssuanceRecords(true);
+      });
+      selectAllIssuanceRecords.addEventListener('change', function () {
+        selectedIssuanceBases = new Set();
+        if (selectAllIssuanceRecords.checked) {
+          issuanceRecords.forEach(function (record) {
+            selectedIssuanceBases.add(record.baseCode);
+          });
+        }
+        renderIssuanceHistory();
+      });
+      selectAllTestIssuanceRecords.addEventListener('change', function () {
+        selectedTestIssuanceBases = new Set();
+        if (selectAllTestIssuanceRecords.checked) {
+          testIssuanceRecords.forEach(function (record) {
+            selectedTestIssuanceBases.add(record.baseCode);
+          });
+        }
+        renderTestIssuanceHistory();
+      });
       clearRecordsButton.addEventListener('click', clearPurchaserRecords);
       clearTestRecordsButton.addEventListener('click', clearTestIssuanceRecords);
 
