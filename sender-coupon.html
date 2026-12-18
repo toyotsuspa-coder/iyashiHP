@@ -95,7 +95,7 @@
         <div class="benefit">足湯サービス<small>1,200円相当のオプションメニュー</small></div>
       </div>
       <p class="how-to"><strong>ご利用方法</strong><br>次回ご来店時にこの画面をスタッフへご提示ください。ご予約時にクーポンコードとご希望の特典をお知らせいただくとスムーズです。どのコースでもご利用いただけます。</p>
-      <a class="booking-link" href="https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services/NNRXAP4BYMJNEOGXGNNG35J4" target="_blank" rel="noopener noreferrer">日程を予約する</a>
+      <a class="booking-link" id="senderCouponBookingLink" href="https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services" target="_blank" rel="noopener noreferrer">日程を予約する</a>
       <p class="status-message" id="couponStatus" role="status" aria-live="polite"></p>
     </section>
     <p class="fine-print">クーポンは1回限りです。ご利用時はスタッフがコードを確認します。</p>
@@ -111,6 +111,10 @@
       var codeElement = document.getElementById('senderCouponCode');
       var expirationElement = document.getElementById('senderCouponExpiration');
       var status = document.getElementById('couponStatus');
+      var bookingLink = document.getElementById('senderCouponBookingLink');
+      var SQUARE_BOOKING_URL = 'https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services';
+
+      bookingLink.href = SQUARE_BOOKING_URL;
 
       function parseDate(value) {
         var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
