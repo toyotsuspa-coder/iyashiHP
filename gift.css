@@ -107,6 +107,7 @@ a { color: inherit; }
 .gift-price small { margin-left: 4px; font-size: .78rem; font-weight: 500; }
 .gift-description { flex: 1; margin: 8px 0 20px; color: var(--gift-muted); font-size: .91rem; }
 .gift-course .gift-button { width: 100%; }
+.gift-purchase-note { margin: 12px 0 0; color: rgba(246,242,234,.76); font-size: .78rem; line-height: 1.8; text-align: center; }
 .gift-note { margin: 22px 0 0; color: rgba(246,242,234,.76); font-size: .84rem; text-align: center; }
 .gift-note span { display: inline; }
 .gift-benefit {
@@ -138,11 +139,17 @@ a { color: inherit; }
 .gift-faq-item { padding: 22px 24px; border: 1px solid var(--gift-line); border-radius: 14px; background: var(--gift-paper); color: var(--gift-ink); }
 .gift-faq-item h3 { margin: 0 0 8px; font-size: 1.05rem; }
 .gift-faq-item p { margin: 0; color: var(--gift-muted); font-size: .92rem; }
-.gift-disclosure { margin: 0; }
-.gift-disclosure > div { display: grid; grid-template-columns: minmax(180px, .7fr) 1.3fr; gap: 16px; padding: 12px 0; border-top: 1px solid var(--gift-line); }
+.gift-disclosure-section { padding: 0 0 24px; }
+.gift-disclosure-details { max-width: 780px; margin: 0 auto; padding-inline: 28px; color: rgba(246,242,234,.82); font-size: 13px; line-height: 1.8; }
+.gift-disclosure-details summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--gift-gold); cursor: pointer; list-style: none; }
+.gift-disclosure-details summary::-webkit-details-marker { display: none; }
+.gift-disclosure-details summary::after { content: "›"; flex: 0 0 auto; font-size: 16px; line-height: 1; transform: rotate(0); transition: transform .2s ease; }
+.gift-disclosure-details[open] summary::after { transform: rotate(90deg); }
+.gift-disclosure { margin: 8px 0 0; }
+.gift-disclosure > div { display: grid; grid-template-columns: minmax(180px, .7fr) 1.3fr; gap: 16px; padding: 3px 0; }
 .gift-disclosure dt { font-weight: 700; }
-.gift-disclosure dd { margin: 0; color: var(--gift-muted); }
-.gift-disclosure a { color: var(--gift-green-dark); }
+.gift-disclosure dd { margin: 0; color: rgba(246,242,234,.76); }
+.gift-disclosure a { color: var(--gift-gold); }
 .gift-footer { padding: 24px 20px; border-top: 1px solid rgba(185,154,91,.3); background: var(--gift-deep); color: rgba(246,242,234,.82); font-size: .82rem; text-align: center; }
 .gift-footer a { color: #fff; }
 .gift-confirmation { min-height: 70vh; display: grid; place-items: center; padding-block: 56px; }
@@ -309,6 +316,7 @@ a { color: inherit; }
   .gift-course h3 .gift-title-part { display: inline-block; white-space: nowrap; }
   .gift-course-grid, .gift-steps, .gift-benefit, .gift-faq { grid-template-columns: minmax(0, 1fr); }
   .gift-disclosure > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .gift-disclosure-details { padding-inline: 20px; }
   .gift-benefit-mark { width: 58px; }
   .gift-note span { display: block; }
   .gift-ticket::before, .gift-ticket::after { top: 65%; }
