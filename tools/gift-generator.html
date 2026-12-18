@@ -202,7 +202,9 @@
 
       <div class="actions">
         <button class="button" id="issueGift" type="submit">コードとLINE文面を発行</button>
+        <button class="button button--secondary" id="testIssueGift" type="button">テスト発行</button>
       </div>
+      <p class="help">テスト用の仮名を入力してください。記録・連番は本番と別に保存されます。テストURLも本番ページを開くため、お客様へ送らないでください。</p>
       <p class="status" id="formStatus" role="status" aria-live="polite"></p>
 
       <div class="form-grid">
@@ -228,6 +230,7 @@
 
     <section class="panel" id="generatedResult" aria-labelledby="resultHeading" hidden>
       <h2 id="resultHeading">発行結果</h2>
+      <p class="help" id="resultModeNote" hidden>テスト出力です。URLは本番ページを開きます。お客様へは送らないでください。</p>
       <div class="output-item">
         <label for="purchaserNameOutput">購入者名</label>
         <input id="purchaserNameOutput" type="text" readonly>
@@ -305,6 +308,30 @@
       <p class="help">一覧はこのブラウザーに保存されます。別端末とは同期されないため、必要に応じてCSVを安全な場所へ保存してください。</p>
     </section>
 
+    <section class="panel" id="testIssuanceHistoryPanel" aria-labelledby="testIssuanceHistoryHeading" hidden>
+      <div class="history-heading">
+        <h2 id="testIssuanceHistoryHeading">テスト発行記録</h2>
+        <button class="button button--secondary button--small" id="clearTestRecords" type="button">テスト記録を削除</button>
+      </div>
+      <p class="help" id="testHistoryCount"></p>
+      <div class="history-table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th scope="col">購入者名</th>
+              <th scope="col">金額</th>
+              <th scope="col">購入日</th>
+              <th scope="col">有効期限</th>
+              <th scope="col">受け取り主コード</th>
+              <th scope="col">送り主コード</th>
+            </tr>
+          </thead>
+          <tbody id="testIssuanceHistoryBody"></tbody>
+        </table>
+      </div>
+      <p class="help">テスト用にこのブラウザー内へ保存。本番の発行履歴・番号とは別管理です。</p>
+    </section>
+
     <p class="footer-note">発行コードは券種・購入者ごとに新しく発行してください。重複チェックはこのブラウザー内だけなので、店舗の発行台帳でも管理してください。</p>
   </main>
 
@@ -315,6 +342,7 @@
       var TICKET_BASE_URL = 'https://toyotsuspa-coder.github.io/iyashiHP/ticket.html';
       var SENDER_COUPON_BASE_URL = 'https://toyotsuspa-coder.github.io/iyashiHP/sender-coupon.html';
       var ISSUED_BASES_KEY = 'iyashi_gift_generator_issued_bases';
+      var TEST_ISSUED_BASES_KEY = 'iyashi_gift_generator_test_issued_bases';
       var SQUARE_BOOKING_URL = 'https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services/NNRXAP4BYMJNEOGXGNNG35J4';
       var RANDOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       var form = document.getElementById('giftGeneratorForm');
@@ -325,17 +353,27 @@
       var expirationDateInput = document.getElementById('expirationDate');
       var baseCodeInput = document.getElementById('baseCode');
       var issueButton = document.getElementById('issueGift');
+      var testIssueButton = document.getElementById('testIssueGift');
       var formStatus = document.getElementById('formStatus');
       var resultPanel = document.getElementById('generatedResult');
+      var resultHeading = document.getElementById('resultHeading');
+      var resultModeNote = document.getElementById('resultModeNote');
       var historyPanel = document.getElementById('issuanceHistoryPanel');
       var historyCount = document.getElementById('historyCount');
       var historyBody = document.getElementById('issuanceHistoryBody');
       var historyEmpty = document.getElementById('historyEmpty');
+      var testHistoryPanel = document.getElementById('testIssuanceHistoryPanel');
+      var testHistoryCount = document.getElementById('testHistoryCount');
+      var testHistoryBody = document.getElementById('testIssuanceHistoryBody');
       var exportRecordsButton = document.getElementById('exportRecords');
       var clearRecordsButton = document.getElementById('clearPurchaserRecords');
+      var clearTestRecordsButton = document.getElementById('clearTestRecords');
       var issuedBases = new Set();
       var issuanceRecords = [];
       var issuanceStorageAvailable = true;
+      var testIssuedBases = new Set();
+      var testIssuanceRecords = [];
+      var testStorageAvailable = true;
 
       function showStatus(element, message, isError) {
         element.textContent = message;
@@ -382,9 +420,9 @@
           typeof record.senderCouponUrl === 'string');
       }
 
-      function renderIssuanceHistory() {
-        while (historyBody.firstChild) historyBody.removeChild(historyBody.firstChild);
-        issuanceRecords.slice().reverse().forEach(function (record) {
+      function renderIssuanceRows(records, body) {
+        while (body.firstChild) body.removeChild(body.firstChild);
+        records.slice().reverse().forEach(function (record) {
           var row = document.createElement('tr');
           [
             record.purchaserSurname + ' ' + record.purchaserGivenName,
@@ -398,8 +436,12 @@
             cell.textContent = value;
             row.appendChild(cell);
           });
-          historyBody.appendChild(row);
+          body.appendChild(row);
         });
+      }
+
+      function renderIssuanceHistory() {
+        renderIssuanceRows(issuanceRecords, historyBody);
         historyPanel.hidden = issuanceRecords.length === 0;
         historyCount.textContent = issuanceRecords.length + '件（このブラウザーに保存）';
         historyEmpty.hidden = issuanceRecords.length !== 0;
@@ -407,26 +449,37 @@
         clearRecordsButton.disabled = issuanceRecords.length === 0;
       }
 
+      function renderTestIssuanceHistory() {
+        renderIssuanceRows(testIssuanceRecords, testHistoryBody);
+        testHistoryPanel.hidden = testIssuanceRecords.length === 0;
+        testHistoryCount.textContent = testIssuanceRecords.length + '件（テスト用に保存）';
+        clearTestRecordsButton.disabled = testIssuanceRecords.length === 0;
+      }
+
+      function readIssuanceData(storageKey) {
+        var saved = window.localStorage.getItem(storageKey);
+        if (!saved) return { bases: new Set(), records: [] };
+        var parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          if (parsed.some(function (value) { return typeof value !== 'string'; })) {
+            throw new Error('発行済みコード履歴の形式が正しくありません。');
+          }
+          return { bases: new Set(parsed), records: [] };
+        }
+        if (parsed && Array.isArray(parsed.bases) &&
+            Array.isArray(parsed.records) &&
+            parsed.bases.every(function (value) { return typeof value === 'string'; }) &&
+            parsed.records.every(isValidIssuanceRecord)) {
+          return { bases: new Set(parsed.bases), records: parsed.records };
+        }
+        throw new Error('発行済みコード履歴の形式が正しくありません。');
+      }
+
       function loadSettingsAndHistory() {
         try {
-          var savedBases = window.localStorage.getItem(ISSUED_BASES_KEY);
-          if (savedBases) {
-            var parsedBases = JSON.parse(savedBases);
-            if (Array.isArray(parsedBases)) {
-              if (parsedBases.some(function (value) { return typeof value !== 'string'; })) {
-                throw new Error('発行済みコード履歴の形式が正しくありません。');
-              }
-              issuedBases = new Set(parsedBases);
-            } else if (parsedBases && Array.isArray(parsedBases.bases) &&
-                Array.isArray(parsedBases.records) &&
-                parsedBases.bases.every(function (value) { return typeof value === 'string'; }) &&
-                parsedBases.records.every(isValidIssuanceRecord)) {
-              issuedBases = new Set(parsedBases.bases);
-              issuanceRecords = parsedBases.records;
-            } else {
-              throw new Error('発行済みコード履歴の形式が正しくありません。');
-            }
-          }
+          var data = readIssuanceData(ISSUED_BASES_KEY);
+          issuedBases = data.bases;
+          issuanceRecords = data.records;
         } catch (error) {
           issuanceStorageAvailable = false;
           issueButton.disabled = true;
@@ -435,17 +488,30 @@
         renderIssuanceHistory();
       }
 
-      function getNextDailySequence(dateDigits) {
+      function loadTestIssuanceHistory() {
+        try {
+          var data = readIssuanceData(TEST_ISSUED_BASES_KEY);
+          testIssuedBases = data.bases;
+          testIssuanceRecords = data.records;
+        } catch (error) {
+          testStorageAvailable = false;
+          testIssueButton.disabled = true;
+          showStatus(formStatus, 'テスト発行履歴を読み込めません。テスト発行を停止しました。', true);
+        }
+        renderTestIssuanceHistory();
+      }
+
+      function getNextDailySequence(dateDigits, bases) {
         var highestSequence = 0;
         var pattern = new RegExp('^' + dateDigits + '-[A-Z0-9]{8}-(\\d+)$');
-        issuedBases.forEach(function (baseCode) {
+        bases.forEach(function (baseCode) {
           var match = pattern.exec(baseCode);
           if (match) highestSequence = Math.max(highestSequence, Number(match[1]));
         });
         return highestSequence + 1;
       }
 
-      function makeRandomBaseCode(purchaseDateValue) {
+      function makeRandomBaseCode(purchaseDateValue, bases, currentCode) {
         if (!window.crypto || !window.crypto.getRandomValues) {
           throw new Error('安全なランダム生成に対応していないブラウザーです。別のブラウザーでお試しください。');
         }
@@ -453,7 +519,7 @@
           throw new Error('購入日を確認してから番号を生成してください。');
         }
         var dateDigits = purchaseDateValue.replace(/-/g, '');
-        var sequence = String(getNextDailySequence(dateDigits)).padStart(2, '0');
+        var sequence = String(getNextDailySequence(dateDigits, bases)).padStart(2, '0');
         var bytes = new Uint8Array(8);
         var candidate;
         var attempts = 0;
@@ -464,31 +530,41 @@
           }).join('') + '-' + sequence;
           attempts += 1;
           if (attempts > 100) throw new Error('新しいコードを生成できませんでした。もう一度お試しください。');
-        } while (issuedBases.has(candidate) || candidate === baseCodeInput.value);
+        } while (bases.has(candidate) || candidate === currentCode);
         return candidate;
       }
 
-      function saveIssuanceRecord(baseCode, record) {
-        if (!issuanceStorageAvailable) return false;
-        if (issuedBases.has(baseCode)) {
+      function saveIssuanceRecord(baseCode, record, isTest) {
+        var bases = isTest ? testIssuedBases : issuedBases;
+        var records = isTest ? testIssuanceRecords : issuanceRecords;
+        var storageKey = isTest ? TEST_ISSUED_BASES_KEY : ISSUED_BASES_KEY;
+        if (isTest ? !testStorageAvailable : !issuanceStorageAvailable) return false;
+        if (bases.has(baseCode)) {
           showStatus(formStatus, 'このベース番号はこのブラウザーですでに発行済みです。別の番号を入力してください。', true);
           return false;
         }
-        var nextBases = Array.from(issuedBases);
+        var nextBases = Array.from(bases);
         nextBases.push(baseCode);
-        var nextRecords = issuanceRecords.concat([record]);
+        var nextRecords = records.concat([record]);
         try {
-          window.localStorage.setItem(ISSUED_BASES_KEY, JSON.stringify({
+          window.localStorage.setItem(storageKey, JSON.stringify({
             bases: nextBases,
             records: nextRecords
           }));
         } catch (error) {
-          showStatus(formStatus, '発行履歴を保存できなかったため、コードを発行しませんでした。ブラウザーの保存容量を確認してください。', true);
+          showStatus(formStatus, isTest
+            ? 'テスト履歴を保存できなかったため、テスト発行しませんでした。'
+            : '発行履歴を保存できなかったため、コードを発行しませんでした。ブラウザーの保存容量を確認してください。', true);
           return false;
         }
-        issuedBases.add(baseCode);
-        issuanceRecords = nextRecords;
-        renderIssuanceHistory();
+        bases.add(baseCode);
+        if (isTest) {
+          testIssuanceRecords = nextRecords;
+          renderTestIssuanceHistory();
+        } else {
+          issuanceRecords = nextRecords;
+          renderIssuanceHistory();
+        }
         return true;
       }
 
@@ -558,6 +634,23 @@
         issuanceRecords = [];
         renderIssuanceHistory();
         showStatus(formStatus, '購入者一覧を削除しました。発行済み番号の重複チェック履歴は残っています。', false);
+      }
+
+      function clearTestIssuanceRecords() {
+        if (testIssuanceRecords.length === 0) return;
+        if (!window.confirm('テスト発行記録を削除しますか？テスト発行番号の重複チェック履歴は保持されます。')) return;
+        try {
+          window.localStorage.setItem(TEST_ISSUED_BASES_KEY, JSON.stringify({
+            bases: Array.from(testIssuedBases),
+            records: []
+          }));
+        } catch (error) {
+          showStatus(formStatus, 'テスト記録を削除できませんでした。ブラウザーの保存設定を確認してください。', true);
+          return;
+        }
+        testIssuanceRecords = [];
+        renderTestIssuanceHistory();
+        showStatus(formStatus, 'テスト記録を削除しました。テスト番号の重複チェック履歴は残っています。', false);
       }
 
       function formatExpirationWithWeekday(value) {
@@ -648,6 +741,7 @@
 
       exportRecordsButton.addEventListener('click', exportIssuanceRecords);
       clearRecordsButton.addEventListener('click', clearPurchaserRecords);
+      clearTestRecordsButton.addEventListener('click', clearTestIssuanceRecords);
 
       purchaseDateInput.addEventListener('change', function () {
         if (!parseLocalDate(purchaseDateInput.value)) {
@@ -656,25 +750,31 @@
         }
         expirationDateInput.value = addTwoMonths(purchaseDateInput.value);
         try {
-          baseCodeInput.value = makeRandomBaseCode(purchaseDateInput.value);
+          baseCodeInput.value = makeRandomBaseCode(purchaseDateInput.value, issuedBases, baseCodeInput.value);
           showStatus(formStatus, '有効期限と発行番号を更新しました。', false);
         } catch (error) {
           showStatus(formStatus, error.message || '発行番号を生成できませんでした。', true);
         }
       });
 
-      form.addEventListener('submit', function (event) {
-        event.preventDefault();
+      function handleIssue(isTest, event) {
+        if (event) event.preventDefault();
         resultPanel.hidden = true;
+        resultHeading.textContent = isTest ? 'テスト発行結果' : '発行結果';
+        resultModeNote.hidden = true;
         showStatus(formStatus, '', false);
-        if (!issuanceStorageAvailable) {
-          showStatus(formStatus, '発行履歴を確認できないため発行できません。', true);
-          return;
+        if (isTest) {
+          loadTestIssuanceHistory();
+          if (!testStorageAvailable) return;
+        } else {
+          if (!issuanceStorageAvailable) {
+            showStatus(formStatus, '発行履歴を確認できないため発行できません。', true);
+            return;
+          }
+          loadSettingsAndHistory();
+          if (!issuanceStorageAvailable) return;
         }
-        loadSettingsAndHistory();
-        if (!issuanceStorageAvailable) return;
 
-        var baseCode = baseCodeInput.value.trim().toUpperCase();
         var purchaseDate = parseLocalDate(purchaseDateInput.value);
         var expirationDate = parseLocalDate(expirationDateInput.value);
         var purchaserSurname = purchaserSurnameInput.value.trim();
@@ -682,21 +782,6 @@
         var amount = amountInput.value;
         if (!purchaseDate || !expirationDate) {
           showStatus(formStatus, '購入日と有効期限を正しく入力してください。', true);
-          return;
-        }
-        var dateDigits = purchaseDateInput.value.replace(/-/g, '');
-        var baseCodeMatch = /^(\d{8})-([A-Z0-9]{8})-(\d{2,})$/.exec(baseCode);
-        if (!baseCodeMatch || baseCodeMatch[1] !== dateDigits || baseCode.length > 28) {
-          showStatus(formStatus, '発行番号の形式が購入日と一致しません。ページを再読み込みして再度お試しください。', true);
-          return;
-        }
-        if (Number(baseCodeMatch[3]) !== getNextDailySequence(dateDigits)) {
-          try {
-            baseCodeInput.value = makeRandomBaseCode(purchaseDateInput.value);
-            showStatus(formStatus, '発行履歴に合わせて番号を更新しました。確認してから、もう一度発行してください。', false);
-          } catch (error) {
-            showStatus(formStatus, error.message || '発行番号を更新できませんでした。', true);
-          }
           return;
         }
         if (!purchaserSurname || !purchaserGivenName) {
@@ -707,8 +792,38 @@
           showStatus(formStatus, '有効期限は購入日以降の日付を設定してください。', true);
           return;
         }
-        if (issuedBases.has(baseCode)) {
-          showStatus(formStatus, 'このベース番号はこのブラウザーですでに発行済みです。ランダム生成するか、別の番号を入力してください。', true);
+
+        var baseCode;
+        var activeIssuedBases = isTest ? testIssuedBases : issuedBases;
+        if (isTest) {
+          try {
+            baseCode = makeRandomBaseCode(purchaseDateInput.value, testIssuedBases, '');
+          } catch (error) {
+            showStatus(formStatus, error.message || 'テスト用番号を生成できませんでした。', true);
+            return;
+          }
+        } else {
+          baseCode = baseCodeInput.value.trim().toUpperCase();
+          var dateDigits = purchaseDateInput.value.replace(/-/g, '');
+          var baseCodeMatch = /^(\d{8})-([A-Z0-9]{8})-(\d{2,})$/.exec(baseCode);
+          if (!baseCodeMatch || baseCodeMatch[1] !== dateDigits || baseCode.length > 28) {
+            showStatus(formStatus, '発行番号の形式が購入日と一致しません。ページを再読み込みして再度お試しください。', true);
+            return;
+          }
+          if (Number(baseCodeMatch[3]) !== getNextDailySequence(dateDigits, activeIssuedBases)) {
+            try {
+              baseCodeInput.value = makeRandomBaseCode(purchaseDateInput.value, issuedBases, baseCodeInput.value);
+              showStatus(formStatus, '発行履歴に合わせて番号を更新しました。確認してから、もう一度発行してください。', false);
+            } catch (error) {
+              showStatus(formStatus, error.message || '発行番号を更新できませんでした。', true);
+            }
+            return;
+          }
+        }
+        if (baseCode.length > 28 || activeIssuedBases.has(baseCode)) {
+          showStatus(formStatus, isTest
+            ? 'このテスト番号はすでに使用されています。もう一度テスト発行してください。'
+            : 'この番号はすでに発行済みです。ページを再読み込みして再度お試しください。', true);
           return;
         }
 
@@ -733,7 +848,7 @@
           senderCode: senderCode,
           senderCouponUrl: senderCouponUrl.href
         };
-        if (!saveIssuanceRecord(baseCode, issuanceRecord)) return;
+        if (!saveIssuanceRecord(baseCode, issuanceRecord, isTest)) return;
 
         document.getElementById('purchaserNameOutput').value = purchaserSurname + ' ' + purchaserGivenName;
         document.getElementById('recipientCode').value = recipientCode;
@@ -751,13 +866,26 @@
           expirationDateInput.value
         );
         resultPanel.hidden = false;
-        try {
-          baseCodeInput.value = makeRandomBaseCode(purchaseDateInput.value);
-          showStatus(formStatus, '発行しました。次の発行番号も準備しました。購入者名とコードは下の一覧にも保存されています。', false);
-        } catch (error) {
-          showStatus(formStatus, '発行しましたが、次の番号を生成できませんでした。ページを再読み込みしてください。', true);
+        resultModeNote.hidden = !isTest;
+        if (isTest) {
+          showStatus(formStatus, 'テスト発行しました。テスト用記録に保存し、本番の発行履歴・番号には影響しません。', false);
+        } else {
+          try {
+            baseCodeInput.value = makeRandomBaseCode(purchaseDateInput.value, issuedBases, baseCodeInput.value);
+            showStatus(formStatus, '発行しました。次の発行番号も準備しました。購入者名とコードは下の一覧にも保存されています。', false);
+          } catch (error) {
+            showStatus(formStatus, '発行しましたが、次の番号を生成できませんでした。ページを再読み込みしてください。', true);
+          }
         }
         resultPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      form.addEventListener('submit', function (event) {
+        handleIssue(false, event);
+      });
+
+      testIssueButton.addEventListener('click', function () {
+        handleIssue(true);
       });
 
       document.querySelectorAll('.copy-button').forEach(function (button) {
@@ -785,11 +913,12 @@
       });
 
       loadSettingsAndHistory();
+      loadTestIssuanceHistory();
       var today = getLocalDateString(new Date());
       purchaseDateInput.value = today;
       expirationDateInput.value = addTwoMonths(today);
       try {
-        baseCodeInput.value = makeRandomBaseCode(today);
+        baseCodeInput.value = makeRandomBaseCode(today, issuedBases, '');
       } catch (error) {
         baseCodeInput.value = '';
         showStatus(formStatus, error.message || '発行番号を生成できませんでした。', true);
