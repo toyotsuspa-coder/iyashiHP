@@ -266,15 +266,17 @@
       </div>
       <div class="line-message">
         <h3>受け取り主へ送るLINE文面</h3>
+        <p class="help">発行後に直接編集できます。コピーには編集内容が反映されます。</p>
         <div class="output-row">
-          <textarea id="recipientLineMessage" rows="22" readonly aria-label="受け取り主へ送るLINE文面"></textarea>
+          <textarea id="recipientLineMessage" rows="22" aria-label="受け取り主へ送るLINE文面"></textarea>
           <button class="button button--secondary copy-button" type="button" data-copy-target="recipientLineMessage">文面をコピー</button>
         </div>
       </div>
       <div class="line-message">
         <h3>送り主様へのお礼LINE文面</h3>
+        <p class="help">発行後に直接編集できます。コピーには編集内容が反映されます。</p>
         <div class="output-row">
-          <textarea id="senderLineMessage" rows="27" readonly aria-label="送り主様へのお礼LINE文面"></textarea>
+          <textarea id="senderLineMessage" rows="27" aria-label="送り主様へのお礼LINE文面"></textarea>
           <button class="button button--secondary copy-button" type="button" data-copy-target="senderLineMessage">文面をコピー</button>
         </div>
       </div>
@@ -666,8 +668,8 @@
         return [
           '【大切な方からドライヘッドスパギフト券が届いています】',
           '',
-          '日頃のお礼やお誕生日に、癒sisのギフトチケットをお贈りいたします。',
-          'チケット画面を保存のうえ、ご来店時にスタッフへご提示ください。',
+          '癒sisのギフトチケットをお贈りいたします🎁✨',
+          'チケット画面よりご予約の上、ご来店時にスタッフへご提示ください。',
           '',
           '【ギフトチケット】',
           '専用URL：' + recipientUrl,
@@ -675,11 +677,9 @@
           '有効期限：' + formatExpirationWithWeekday(expirationDate),
           '',
           '【ご予約方法】',
-          'Square予約ページ：' + SQUARE_BOOKING_URL,
-          '予約ページ最上部の「ギフト券ご利用の方はこちら（120分枠）」から、ご希望の日時をお選びください。',
-          '予約時の備考欄に「【ギフト＋' + recipientCode + '】」とご記入ください。希望コースは任意で、当日相談も可能です。',
+          'ギフトチケットの「日程を予約する」から、ご希望の日時をお選びください。予約時の備考欄に「【ギフト＋' + recipientCode + '】」とご記入ください。',
           '',
-          '【ギフトコースの下見】',
+          '【ギフトコース一覧】',
           '・60分（寝落ちヘッドスパ）：6,800円',
           '・70分（ヘッド60分＋顔ツボ10分）：7,800円',
           '・80分（人気No.1・足つぼ20分＋ヘッド60分／足湯と選べる香り付き♪）：8,700円',
@@ -695,8 +695,11 @@
           '',
           '【ご利用ルール】',
           '・1回使い切り／換金・おつり・残高繰越はありません。',
-          '・メニュー追加などで券面金額を上回った場合は、超過分を店頭で差額精算いたします。',
-          'ご不明な点は、公式LINEまでお気軽にお問い合わせください。'
+          '・券面金額を上回った場合は、超過分を店頭で差額精算いたします。',
+          'ご不明な点は、公式LINEまでお気軽にお問い合わせください。',
+          '',
+          '癒sis 公式LINE',
+          'https://lin.ee/oOkH3GL'
         ].join('\n');
       }
 
