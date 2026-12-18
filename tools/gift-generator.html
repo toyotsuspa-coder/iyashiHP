@@ -31,6 +31,10 @@
     button, input, select, textarea { font: inherit; }
     .shell { width: min(100% - 32px, 920px); margin: 0 auto; padding: 38px 0 64px; }
     .header { margin-bottom: 24px; text-align: center; }
+    .header { position: relative; }
+    .history-open-button { position: absolute; top: 0; right: 0; min-height: 44px; padding: 8px 14px; border-color: rgba(255,253,249,.7); color: #fff; }
+    .history-open-button:hover { border-color: #fff; background: rgba(255,255,255,.14); color: #fff; }
+    .history-open-button::before { content: "◷"; margin-right: 7px; font-size: 1.15em; line-height: 1; }
     .eyebrow { margin: 0 0 8px; color: var(--gold-light); font-size: .75rem; font-weight: 700; letter-spacing: .2em; }
     h1, h2 { font-family: "Yu Mincho", "Hiragino Mincho ProN", serif; font-weight: 600; }
     h1 { margin: 0; font-size: clamp(1.55rem, 5vw, 2.2rem); }
@@ -107,6 +111,8 @@
     .button:hover { background: var(--gold-light); border-color: var(--gold-light); }
     .button--secondary { background: transparent; color: var(--navy); }
     .button--secondary:hover { background: #f3ead6; }
+    .history-open-button, .history-open-button:hover { border-color: rgba(255,253,249,.8); background: rgba(255,255,255,.1); color: #fff; }
+    .history-open-button:focus-visible { outline-color: rgba(255,255,255,.8); }
     .button:disabled { opacity: .48; cursor: not-allowed; }
     .button--small { min-height: 44px; padding: 8px 14px; white-space: nowrap; }
     .status { min-height: 1.6em; margin: 12px 0 0; color: #44613b; font-size: .9rem; font-weight: 700; }
@@ -128,6 +134,15 @@
     .history-table td { color: var(--ink); }
     .history-table input[type="checkbox"] { width: 18px; min-height: 18px; padding: 0; accent-color: var(--gold); }
     .history-empty { margin: 16px 0 0; color: var(--muted); font-size: .9rem; }
+    .history-dialog { width: min(960px, calc(100% - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); color: var(--ink); }
+    .history-dialog::backdrop { background: rgba(20,27,46,.72); }
+    .history-dialog-inner { padding: 24px; }
+    .history-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .history-dialog-header h2 { margin: 0; color: #765a2c; }
+    .history-tabs { display: flex; gap: 8px; margin: 18px 0 12px; }
+    .history-tab { min-height: 42px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--navy); font-weight: 700; cursor: pointer; }
+    .history-tab.is-active { border-color: var(--navy); background: var(--navy); color: var(--paper); }
+    .history-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
     [hidden] { display: none !important; }
     .footer-note { margin: 18px 0 0; color: rgba(255,253,249,.72); font-size: .8rem; text-align: center; }
 
@@ -139,6 +154,7 @@
       .output-row .button { width: 100%; }
       .actions .button { width: 100%; }
       .staff-warning { padding: 12px 14px; font-size: .8rem; }
+      .history-open-button { position: static; margin: 14px auto 0; }
     }
   </style>
 </head>
@@ -148,6 +164,7 @@
       <p class="eyebrow">STAFF ONLY · 癒sis 吹田・豊津</p>
       <h1>ギフトチケット発行</h1>
       <p class="lead">購入ごとに新しいコードを発行し、受け手用URL・送り主様用特典コード・LINE返信文をまとめて作成します。</p>
+      <button class="button button--secondary history-open-button" id="openHistoryDialog" type="button">発行履歴</button>
     </header>
 
     <details class="staff-warning">
@@ -344,6 +361,39 @@
       <p class="help">テスト用にこのブラウザー内へ保存。本番の発行履歴・番号とは別管理です。</p>
     </section>
 
+    <dialog class="history-dialog" id="historyDialog" aria-labelledby="historyDialogHeading">
+      <div class="history-dialog-inner">
+        <div class="history-dialog-header">
+          <h2 id="historyDialogHeading">発行履歴</h2>
+          <button class="button button--secondary button--small" id="closeHistoryDialog" type="button">閉じる</button>
+        </div>
+        <div class="history-tabs" role="tablist" aria-label="発行履歴の区分">
+          <button class="history-tab is-active" id="historyTabProduction" type="button" role="tab" aria-selected="true">本番</button>
+          <button class="history-tab" id="historyTabTest" type="button" role="tab" aria-selected="false">テスト</button>
+        </div>
+        <p class="help" id="historyDialogCount"></p>
+        <div class="history-table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th scope="col">購入者名</th>
+                <th scope="col">金額</th>
+                <th scope="col">購入日</th>
+                <th scope="col">有効期限</th>
+                <th scope="col">受け取り主コード</th>
+                <th scope="col">送り主コード</th>
+              </tr>
+            </thead>
+            <tbody id="historyDialogBody"></tbody>
+          </table>
+        </div>
+        <p class="history-empty" id="historyDialogEmpty" hidden>発行記録はありません。</p>
+        <div class="history-dialog-actions">
+          <button class="button button--secondary button--small" id="historyDialogExportAll" type="button">本番・テストを抽出（CSV）</button>
+        </div>
+      </div>
+    </dialog>
+
     <p class="footer-note">発行コードは券種・購入者ごとに新しく発行してください。重複チェックはこのブラウザー内だけなので、店舗の発行台帳でも管理してください。</p>
   </main>
 
@@ -394,6 +444,16 @@
       var testStorageAvailable = true;
       var selectedIssuanceBases = new Set();
       var selectedTestIssuanceBases = new Set();
+      var openHistoryDialogButton = document.getElementById('openHistoryDialog');
+      var historyDialog = document.getElementById('historyDialog');
+      var closeHistoryDialogButton = document.getElementById('closeHistoryDialog');
+      var historyTabProduction = document.getElementById('historyTabProduction');
+      var historyTabTest = document.getElementById('historyTabTest');
+      var historyDialogBody = document.getElementById('historyDialogBody');
+      var historyDialogCount = document.getElementById('historyDialogCount');
+      var historyDialogEmpty = document.getElementById('historyDialogEmpty');
+      var historyDialogExportAll = document.getElementById('historyDialogExportAll');
+      var historyDialogMode = 'production';
 
       function showStatus(element, message, isError) {
         element.textContent = message;
@@ -490,6 +550,7 @@
         selectAllIssuanceRecords.checked = issuanceRecords.length > 0 &&
           issuanceRecords.every(function (record) { return selectedIssuanceBases.has(record.baseCode); });
         selectAllIssuanceRecords.disabled = issuanceRecords.length === 0;
+        if (historyDialog && historyDialog.open) renderHistoryDialog();
       }
 
       function renderTestIssuanceHistory() {
@@ -506,6 +567,7 @@
         selectAllTestIssuanceRecords.checked = testIssuanceRecords.length > 0 &&
           testIssuanceRecords.every(function (record) { return selectedTestIssuanceBases.has(record.baseCode); });
         selectAllTestIssuanceRecords.disabled = testIssuanceRecords.length === 0;
+        if (historyDialog && historyDialog.open) renderHistoryDialog();
       }
 
       function updateSelectedDeleteButton(isTest) {
@@ -764,6 +826,41 @@
         showStatus(formStatus, '本番・テストの発行記録をスプレッドシート用CSVで一括書き出しました。「発行区分」で区分できます。', false);
       }
 
+      function setHistoryDialogMode(mode) {
+        historyDialogMode = mode;
+        var isProduction = mode === 'production';
+        historyTabProduction.classList.toggle('is-active', isProduction);
+        historyTabTest.classList.toggle('is-active', !isProduction);
+        historyTabProduction.setAttribute('aria-selected', String(isProduction));
+        historyTabTest.setAttribute('aria-selected', String(!isProduction));
+        renderHistoryDialog();
+      }
+
+      function renderHistoryDialog() {
+        var isProduction = historyDialogMode === 'production';
+        var records = isProduction ? issuanceRecords : testIssuanceRecords;
+        while (historyDialogBody.firstChild) historyDialogBody.removeChild(historyDialogBody.firstChild);
+        records.slice().reverse().forEach(function (record) {
+          var row = document.createElement('tr');
+          [
+            record.purchaserSurname + ' ' + record.purchaserGivenName,
+            new Intl.NumberFormat('ja-JP').format(Number(record.amount)) + '円',
+            record.purchaseDate,
+            record.expirationDate,
+            record.recipientCode,
+            record.senderCode
+          ].forEach(function (value) {
+            var cell = document.createElement('td');
+            cell.textContent = value;
+            row.appendChild(cell);
+          });
+          historyDialogBody.appendChild(row);
+        });
+        historyDialogCount.textContent = records.length + '件（' + (isProduction ? '本番' : 'テスト') + '）';
+        historyDialogEmpty.hidden = records.length !== 0;
+        historyDialogExportAll.disabled = issuanceRecords.length === 0 && testIssuanceRecords.length === 0;
+      }
+
       function deleteSelectedIssuanceRecords(isTest) {
         var records = isTest ? testIssuanceRecords : issuanceRecords;
         var selectedBases = isTest ? selectedTestIssuanceBases : selectedIssuanceBases;
@@ -906,6 +1003,24 @@
       exportRecordsButton.addEventListener('click', exportIssuanceRecords);
       exportAllRecordsButton.addEventListener('click', exportAllIssuanceRecords);
       exportTestRecordsButton.addEventListener('click', exportTestIssuanceRecords);
+      openHistoryDialogButton.addEventListener('click', function () {
+        setHistoryDialogMode(historyDialogMode);
+        if (typeof historyDialog.showModal === 'function') {
+          historyDialog.showModal();
+        } else {
+          historyDialog.setAttribute('open', '');
+        }
+      });
+      closeHistoryDialogButton.addEventListener('click', function () {
+        historyDialog.close();
+      });
+      historyTabProduction.addEventListener('click', function () {
+        setHistoryDialogMode('production');
+      });
+      historyTabTest.addEventListener('click', function () {
+        setHistoryDialogMode('test');
+      });
+      historyDialogExportAll.addEventListener('click', exportAllIssuanceRecords);
       deleteSelectedRecordsButton.addEventListener('click', function () {
         deleteSelectedIssuanceRecords(false);
       });
