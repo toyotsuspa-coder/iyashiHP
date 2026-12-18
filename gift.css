@@ -131,6 +131,7 @@ a { color: inherit; }
 .gift-step h3 { margin: 10px 0 5px; font-size: 1.05rem; }
 .gift-step p { margin: 0; color: var(--gift-muted); font-size: .9rem; }
 .gift-terms { max-width: 780px; margin: 0 auto; padding: 25px 28px; border: 1px solid var(--gift-line); border-radius: 14px; background: var(--gift-paper); color: var(--gift-ink); }
+.gift-options { margin-top: 28px; }
 .gift-terms h2 { margin: 0 0 12px; font-size: 1.25rem; }
 .gift-terms ul { margin: 0; padding-left: 1.25em; color: var(--gift-muted); }
 .gift-footer { padding: 24px 20px; border-top: 1px solid rgba(185,154,91,.3); background: var(--gift-deep); color: rgba(246,242,234,.82); font-size: .82rem; text-align: center; }
@@ -201,6 +202,7 @@ a { color: inherit; }
   .gift-wrap { padding-inline: 20px; }
   .gift-header { gap: 10px; padding: 16px 20px; }
   .gift-brand { font-size: 1rem; }
+  .nav .brand { font-size: .74rem; letter-spacing: 0; word-break: keep-all; }
   .gift-back { font-size: .82rem; text-align: right; }
   .gift-hero h1 { font-size: clamp(1.2rem, 6vw, 1.75rem); line-height: 1.55; }
   .gift-hero h1 .gift-title-part, .gift-copy-line { display: block; }
@@ -216,6 +218,9 @@ a { color: inherit; }
   .gift-benefit-mark { width: 58px; }
   .gift-note span { display: block; }
   .gift-ticket::before, .gift-ticket::after { top: 65%; }
+}
+@media (max-width: 360px) {
+  .gift-options h2 { font-size: 1.1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
