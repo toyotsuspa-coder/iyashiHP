@@ -335,13 +335,22 @@ export default {
           return jsonResponse({ ok: true, usedAt: body.usedAt }, 200, origin);
         }
         if (request.method === 'GET') {
+          const type = url.searchParams.get('type');
+          if (type && !['gift', 'sender'].includes(type)) {
+            return jsonResponse({ ok: false, message: 'コード区分が不正です' }, 400, origin);
+          }
           const codes = (url.searchParams.get('codes') || '').split(',').filter(Boolean).slice(0, 500);
           const statuses = {};
           for (const code of codes) {
-            const giftRecord = await env.GIFT_KV.get(`gift:used:gift:${code}`);
-            const senderRecord = await env.GIFT_KV.get(`gift:used:sender:${code}`);
-            if (giftRecord) statuses[code] = JSON.parse(giftRecord);
-            else if (senderRecord) statuses[code] = JSON.parse(senderRecord);
+            if (type) {
+              const record = await env.GIFT_KV.get(`gift:used:${type}:${code}`);
+              if (record) statuses[code] = JSON.parse(record);
+            } else {
+              const giftRecord = await env.GIFT_KV.get(`gift:used:gift:${code}`);
+              const senderRecord = await env.GIFT_KV.get(`gift:used:sender:${code}`);
+              if (giftRecord) statuses[code] = JSON.parse(giftRecord);
+              else if (senderRecord) statuses[code] = JSON.parse(senderRecord);
+            }
           }
           return jsonResponse({ ok: true, statuses }, 200, origin);
         }

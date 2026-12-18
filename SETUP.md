@@ -62,6 +62,22 @@ binding = "RATE_LIMIT_KV"
 id = "実際のnamespace ID"
 ```
 
+### ギフト券・クーポンの使用状態同期
+
+使用状態を端末間で共有するには、共有用KVを作成して`wrangler.toml`へbindingを追加します。これは予約用KVとは別の必須設定です。
+
+```powershell
+npx wrangler kv namespace create GIFT_KV
+```
+
+```toml
+[[kv_namespaces]]
+binding = "GIFT_KV"
+id = "作成されたGIFT_KVのnamespace ID"
+```
+
+`gift-api-config.js`の`IYASHI_GIFT_API_BASE`に、このWorkerのURLを設定します。設定後、WorkerとGitHub Pagesの両方を更新してください。未設定または同期に失敗した場合、発行ツールに端末間同期が利用できない旨が表示されます。チケット・クーポンの使用状態はコード区分（gift/sender）別に取得されます。
+
 ローカル起動でも設定した環境（本番またはSandbox）へSquare APIを呼び出します。予約テストは実予約になるため、環境を取り違えないでください。`.dev.vars`はGit追跡対象外です。
 
 ```text

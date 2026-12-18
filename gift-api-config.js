@@ -1,0 +1,1 @@
+window.IYASHI_GIFT_API_BASE = window.IYASHI_GIFT_API_BASE || '';

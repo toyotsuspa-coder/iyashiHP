@@ -93,6 +93,7 @@
     }
     input[readonly], textarea[readonly] { background: #faf8f3; }
     .help { margin: 6px 0 0; color: var(--muted); font-size: .8rem; }
+    .help[data-error="true"] { color: #a13d2d; }
     .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
     .button {
       display: inline-flex;
@@ -322,6 +323,7 @@
         </div>
       </div>
       <p class="help" id="historyCount"></p>
+      <p class="help" id="sharedStatusMessage" role="status" aria-live="polite"></p>
       <div class="history-table-wrap">
         <table class="history-table">
           <thead>
@@ -419,6 +421,7 @@
     <p class="footer-note">発行コードは券種・購入者ごとに新しく発行してください。重複チェックはこのブラウザー内だけなので、店舗の発行台帳でも管理してください。</p>
   </main>
 
+  <script src="../gift-api-config.js?v=20261219-status-sync"></script>
   <script>
     (function () {
       'use strict';
@@ -467,7 +470,9 @@
       var testStorageAvailable = true;
       var selectedIssuanceBases = new Set();
       var selectedTestIssuanceBases = new Set();
-      var sharedGiftStatusCache = {};
+      var sharedGiftStatusCache = { gift: {}, sender: {} };
+      var sharedStatusAvailable = false;
+      var sharedStatusMessage = document.getElementById('sharedStatusMessage');
       var openHistoryDialogButton = document.getElementById('openHistoryDialog');
       var historyDialog = document.getElementById('historyDialog');
       var closeHistoryDialogButton = document.getElementById('closeHistoryDialog');
@@ -550,7 +555,8 @@
         }
       }
 
-      function getCodeStatus(code, storageKey, sharedUsedRecord) {
+      function getCodeStatus(code, storageKey, type) {
+        var sharedUsedRecord = sharedGiftStatusCache[type][code];
         if (sharedUsedRecord && sharedUsedRecord.usedAt) return '使用済み';
         if (hasUsedRecord(storageKey)) return '使用済み';
         return '';
@@ -560,14 +566,15 @@
         if (codeType === 'gift') {
           var giftStatus = getCodeStatus(record.recipientCode,
             'iyashi_gift_used_' + record.recipientCode,
-            sharedGiftStatusCache[record.recipientCode]);
+            'gift');
           if (giftStatus) return giftStatus;
         } else {
           var senderStatus = getCodeStatus(record.senderCode,
             'iyashi_sender_coupon_used_' + record.senderCode,
-            sharedGiftStatusCache[record.senderCode]);
+            'sender');
           if (senderStatus) return senderStatus;
         }
+        if (!sharedStatusAvailable) return '共有未確認';
         if (record.expirationDate && todayInJapan() > record.expirationDate) {
           return '未使用有効期限切れ';
         }
@@ -762,6 +769,7 @@
                 }));
               } catch (_) {}
               renderTestIssuanceHistory();
+              refreshSharedStatuses();
             } else {
               issuanceRecords = merged;
               data.records.forEach(function (record) { issuedBases.add(record.baseCode); });
@@ -772,28 +780,70 @@
                 }));
               } catch (_) {}
               renderIssuanceHistory();
+              refreshSharedStatuses();
             }
           }).catch(function () {});
       }
 
       function refreshSharedStatuses() {
         var records = issuanceRecords.concat(testIssuanceRecords);
-        var codes = [];
+        var codesByType = { gift: [], sender: [] };
         records.forEach(function (record) {
-          if (record.recipientCode) codes.push(record.recipientCode);
-          if (record.senderCode) codes.push(record.senderCode);
+          if (record.recipientCode) codesByType.gift.push(record.recipientCode);
+          if (record.senderCode) codesByType.sender.push(record.senderCode);
         });
-        if (!GIFT_API_BASE || codes.length === 0) {
+        if (!GIFT_API_BASE) {
+          sharedStatusAvailable = false;
+          sharedStatusMessage.textContent = '共有状態の端末間同期が未設定です。gift-api-config.js のWorker URLとGIFT_KVの設定を確認してください。';
+          sharedStatusMessage.setAttribute('data-error', 'true');
           renderIssuanceHistory();
           renderTestIssuanceHistory();
           return;
         }
-        giftApiRequest('/api/gift/status?codes=' + encodeURIComponent(Array.from(new Set(codes)).join(',')))
-          .then(function (data) {
-            sharedGiftStatusCache = data && data.statuses ? data.statuses : {};
+        if (codesByType.gift.length === 0 && codesByType.sender.length === 0) {
+          sharedStatusAvailable = false;
+          sharedStatusMessage.textContent = '共有使用状態を確認する発行記録がありません。';
+          sharedStatusMessage.removeAttribute('data-error');
+          renderIssuanceHistory();
+          renderTestIssuanceHistory();
+          return;
+        }
+
+        function fetchStatusGroup(type, codes) {
+          var uniqueCodes = Array.from(new Set(codes));
+          var requests = [];
+          for (var index = 0; index < uniqueCodes.length; index += 500) {
+            var batch = uniqueCodes.slice(index, index + 500);
+            requests.push(giftApiRequest('/api/gift/status?type=' + type + '&codes=' + encodeURIComponent(batch.join(',')))
+              .then(function (data) {
+                return data && data.statuses ? data.statuses : {};
+              }));
+          }
+          return Promise.all(requests).then(function (results) {
+            var statuses = {};
+            results.forEach(function (batchStatuses) {
+              Object.keys(batchStatuses).forEach(function (code) {
+                statuses[code] = batchStatuses[code];
+              });
+            });
+            return statuses;
+          });
+        }
+
+        Promise.all([
+          fetchStatusGroup('gift', codesByType.gift),
+          fetchStatusGroup('sender', codesByType.sender)
+        ]).then(function (statuses) {
+            sharedGiftStatusCache = { gift: statuses[0], sender: statuses[1] };
+            sharedStatusAvailable = true;
+            sharedStatusMessage.textContent = '共有使用台帳と同期しました。';
+            sharedStatusMessage.removeAttribute('data-error');
             renderIssuanceHistory();
             renderTestIssuanceHistory();
           }).catch(function () {
+            sharedStatusAvailable = false;
+            sharedStatusMessage.textContent = '共有台帳から使用状態を取得できませんでした。端末内の状態のみ表示しています。Worker URLとGIFT_KVの設定を確認してください。';
+            sharedStatusMessage.setAttribute('data-error', 'true');
             renderIssuanceHistory();
             renderTestIssuanceHistory();
           });
@@ -1434,18 +1484,21 @@
       if ('BroadcastChannel' in window) {
         var giftStatusChannel = new BroadcastChannel('iyashi-gift-status');
         giftStatusChannel.addEventListener('message', function (event) {
-          if (!event.data || !event.data.code) return;
-          sharedGiftStatusCache[event.data.code] = { usedAt: event.data.usedAt };
+          if (!event.data || !event.data.code ||
+              !Object.prototype.hasOwnProperty.call(sharedGiftStatusCache, event.data.type)) return;
+          sharedGiftStatusCache[event.data.type][event.data.code] = { usedAt: event.data.usedAt };
           renderIssuanceHistory();
           renderTestIssuanceHistory();
         });
       }
       window.addEventListener('focus', function () {
+        refreshSharedStatuses();
         renderIssuanceHistory();
         renderTestIssuanceHistory();
       });
       document.addEventListener('visibilitychange', function () {
         if (!document.hidden) {
+          refreshSharedStatuses();
           renderIssuanceHistory();
           renderTestIssuanceHistory();
         }

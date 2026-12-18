@@ -168,6 +168,7 @@
       </div>
     </div>
   </dialog>
+  <script src="gift-api-config.js?v=20261219-status-sync"></script>
   <script>
     (function () {
       'use strict';
@@ -193,10 +194,36 @@
       var storageKey = code ? 'iyashi_sender_coupon_used_' + code : '';
       var usedRecord = null;
       var storageError = false;
+      var sharedStatusSyncPending = false;
       var GIFT_API_BASE = (window.IYASHI_GIFT_API_BASE || '').replace(/\/$/, '');
       var statusChannel = null;
       if ('BroadcastChannel' in window) {
         statusChannel = new BroadcastChannel('iyashi-gift-status');
+      }
+
+      function refreshSharedUsedStatus() {
+        if (!GIFT_API_BASE || !storageKey) return;
+        fetch(GIFT_API_BASE + '/api/gift/status?type=sender&codes=' + encodeURIComponent(code))
+          .then(function (response) {
+            if (!response.ok) throw new Error('status');
+            return response.json();
+          })
+          .then(function (data) {
+            var shared = data && data.statuses && data.statuses[code];
+            if (shared && shared.usedAt) {
+              usedRecord = shared;
+              try {
+                window.localStorage.setItem(storageKey, JSON.stringify(shared));
+              } catch (error) {}
+              renderUsedState();
+            } else if (usedRecord && !sharedStatusSyncPending) {
+              sharedStatusSyncPending = true;
+              broadcastUsedStatus('sender', usedRecord.usedAt).then(function () {
+                sharedStatusSyncPending = false;
+              });
+            }
+          })
+          .catch(function () {});
       }
 
       function broadcastUsedStatus(type, usedAt) {
@@ -204,32 +231,21 @@
           statusChannel.postMessage({ code: code, type: type, usedAt: usedAt });
         }
 
-        function refreshSharedUsedStatus() {
-          if (!GIFT_API_BASE) return;
-          fetch(GIFT_API_BASE + '/api/gift/status?codes=' + encodeURIComponent(code))
-            .then(function (response) {
-              if (!response.ok) throw new Error('status');
-              return response.json();
-            })
-            .then(function (data) {
-              var shared = data && data.statuses && data.statuses[code];
-              if (shared && shared.usedAt) {
-                usedRecord = shared;
-                try {
-                  window.localStorage.setItem(storageKey, JSON.stringify(shared));
-                } catch (error) {}
-                renderUsedState();
-              }
-            })
-            .catch(function () {});
+        if (!GIFT_API_BASE) {
+          status.textContent = '使用済みにしましたが、端末間の共有は未設定です。この端末の状態のみ保存されています。';
+          return Promise.resolve(false);
         }
-        if (GIFT_API_BASE) {
-          fetch(GIFT_API_BASE + '/api/gift/status', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code: code, type: type, usedAt: usedAt })
-          }).catch(function () {});
-        }
+        return fetch(GIFT_API_BASE + '/api/gift/status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: code, type: type, usedAt: usedAt })
+        }).then(function (response) {
+          if (!response.ok) throw new Error('status');
+          return true;
+        }).catch(function () {
+          status.textContent = '使用済みにしましたが、共有台帳へ同期できませんでした。この端末の状態のみ保存されています。';
+          return false;
+        });
       }
 
       bookingLink.href = SQUARE_BOOKING_URL;
@@ -407,7 +423,6 @@
           }
           usedRecord = { usedAt: new Date().toISOString() };
           window.localStorage.setItem(storageKey, JSON.stringify(usedRecord));
-          broadcastUsedStatus('sender', usedRecord.usedAt);
         } catch (error) {
           usedRecord = null;
           storageError = true;
@@ -417,6 +432,7 @@
         }
         useDialog.close();
         renderUsedState();
+        broadcastUsedStatus('sender', usedRecord.usedAt);
       });
 
       window.addEventListener('storage', function (event) {

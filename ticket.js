@@ -14,6 +14,7 @@
   var storageKey = 'iyashi_gift_used_' + code;
   var usedRecord = null;
   var storageError = false;
+  var sharedStatusSyncPending = false;
   var squareBookingUrl = 'https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services/NNRXAP4BYMJNEOGXGNNG35J4';
 
   var ticket = document.querySelector('.gift-ticket');
@@ -41,37 +42,51 @@
     statusChannel = new BroadcastChannel('iyashi-gift-status');
   }
 
+  function refreshSharedUsedStatus() {
+    if (!GIFT_API_BASE || isSample) return;
+    fetch(GIFT_API_BASE + '/api/gift/status?type=gift&codes=' + encodeURIComponent(code))
+      .then(function (response) {
+        if (!response.ok) throw new Error('status');
+        return response.json();
+      })
+      .then(function (data) {
+        var shared = data && data.statuses && data.statuses[code];
+        if (shared && shared.usedAt) {
+          usedRecord = shared;
+          try {
+            window.localStorage.setItem(storageKey, JSON.stringify(shared));
+          } catch (_) {}
+          renderState();
+        } else if (usedRecord && !sharedStatusSyncPending) {
+          sharedStatusSyncPending = true;
+          broadcastUsedStatus('gift', usedRecord.usedAt).then(function () {
+            sharedStatusSyncPending = false;
+          });
+        }
+      })
+      .catch(function () {});
+  }
+
   function broadcastUsedStatus(type, usedAt) {
     if (statusChannel) {
       statusChannel.postMessage({ code: code, type: type, usedAt: usedAt });
     }
 
-    function refreshSharedUsedStatus() {
-      if (!GIFT_API_BASE || isSample) return;
-      fetch(GIFT_API_BASE + '/api/gift/status?codes=' + encodeURIComponent(code))
-        .then(function (response) {
-          if (!response.ok) throw new Error('status');
-          return response.json();
-        })
-        .then(function (data) {
-          var shared = data && data.statuses && data.statuses[code];
-          if (shared && shared.usedAt) {
-            usedRecord = shared;
-            try {
-              window.localStorage.setItem(storageKey, JSON.stringify(shared));
-            } catch (_) {}
-            renderState();
-          }
-        })
-        .catch(function () {});
+    if (!GIFT_API_BASE) {
+      ticketState.textContent = '使用済みにしましたが、端末間の共有は未設定です。この端末の状態のみ保存されています。';
+      return Promise.resolve(false);
     }
-    if (GIFT_API_BASE) {
-      fetch(GIFT_API_BASE + '/api/gift/status', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: code, type: type, usedAt: usedAt })
-      }).catch(function () {});
-    }
+    return fetch(GIFT_API_BASE + '/api/gift/status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: code, type: type, usedAt: usedAt })
+    }).then(function (response) {
+      if (!response.ok) throw new Error('status');
+      return true;
+    }).catch(function () {
+      ticketState.textContent = '使用済みにしましたが、共有台帳へ同期できませんでした。この端末の状態のみ保存されています。';
+      return false;
+    });
   }
 
   function parseAmount(value) {
@@ -294,7 +309,6 @@
       }
       usedRecord = { usedAt: new Date().toISOString() };
       window.localStorage.setItem(storageKey, JSON.stringify(usedRecord));
-      broadcastUsedStatus('gift', usedRecord.usedAt);
     } catch (error) {
       usedRecord = null;
       storageError = true;
@@ -304,6 +318,7 @@
     }
     useDialog.close();
     renderState();
+    broadcastUsedStatus('gift', usedRecord.usedAt);
   });
 
   window.addEventListener('storage', function (event) {
