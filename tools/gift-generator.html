@@ -171,8 +171,9 @@
         <div class="field">
           <label for="amount">金額券種</label>
           <select id="amount" name="amount" required>
+            <option value="" selected disabled>選択する</option>
             <option value="7000">【ギフト券】7,000円</option>
-            <option value="9000" selected>【ギフト券】9,000円</option>
+            <option value="9000">【ギフト券】9,000円</option>
             <option value="10000">【ギフト券】10,000円</option>
             <option value="12000">【ギフト券】12,000円</option>
           </select>
@@ -780,6 +781,10 @@
         var purchaserSurname = purchaserSurnameInput.value.trim();
         var purchaserGivenName = purchaserGivenNameInput.value.trim();
         var amount = amountInput.value;
+        if (!amount) {
+          showStatus(formStatus, '金額券種を選択してください。', true);
+          return;
+        }
         if (!purchaseDate || !expirationDate) {
           showStatus(formStatus, '購入日と有効期限を正しく入力してください。', true);
           return;

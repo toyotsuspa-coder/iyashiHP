@@ -134,6 +134,15 @@ a { color: inherit; }
 .gift-options { margin-top: 28px; }
 .gift-terms h2 { margin: 0 0 12px; font-size: 1.25rem; }
 .gift-terms ul { margin: 0; padding-left: 1.25em; color: var(--gift-muted); }
+.gift-faq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.gift-faq-item { padding: 22px 24px; border: 1px solid var(--gift-line); border-radius: 14px; background: var(--gift-paper); color: var(--gift-ink); }
+.gift-faq-item h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.gift-faq-item p { margin: 0; color: var(--gift-muted); font-size: .92rem; }
+.gift-disclosure { margin: 0; }
+.gift-disclosure > div { display: grid; grid-template-columns: minmax(180px, .7fr) 1.3fr; gap: 16px; padding: 12px 0; border-top: 1px solid var(--gift-line); }
+.gift-disclosure dt { font-weight: 700; }
+.gift-disclosure dd { margin: 0; color: var(--gift-muted); }
+.gift-disclosure a { color: var(--gift-green-dark); }
 .gift-footer { padding: 24px 20px; border-top: 1px solid rgba(185,154,91,.3); background: var(--gift-deep); color: rgba(246,242,234,.82); font-size: .82rem; text-align: center; }
 .gift-footer a { color: #fff; }
 .gift-confirmation { min-height: 70vh; display: grid; place-items: center; padding-block: 56px; }
@@ -232,7 +241,7 @@ a { color: inherit; }
 .gift-ticket-top h1 { margin: 0; color: var(--gift-light); font-size: clamp(1.35rem, 4vw, 1.8rem); text-wrap: balance; }
 .gift-ticket-code { margin: 0; color: var(--gift-green-dark); font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: clamp(1.2rem, 4vw, 1.65rem); font-weight: 700; letter-spacing: .08em; overflow-wrap: anywhere; }
 .gift-ticket-body { padding: clamp(24px, 6vw, 42px); text-align: center; }
-.gift-ticket-course { margin: 18px 0 7px; color: var(--gift-ink); font-size: 1.15rem; font-weight: 700; }
+.gift-ticket-course { margin: 18px 0 7px; color: var(--gift-ink); font-size: calc(1.15rem * 1.8); font-weight: 700; }
 .gift-ticket-content { margin: 0; color: var(--gift-muted); }
 .gift-ticket-fragrance { margin: 15px 0 0; color: var(--gift-green); font-weight: 700; }
 .gift-ticket-expiration { margin: 26px 0 22px; padding-top: 18px; border-top: 1px dashed var(--gift-line); color: var(--gift-muted); font-size: .88rem; }
@@ -298,7 +307,8 @@ a { color: inherit; }
   .gift-message-card .gift-close-note { font-size: .82rem; }
   .gift-course-break { display: block; }
   .gift-course h3 .gift-title-part { display: inline-block; white-space: nowrap; }
-  .gift-course-grid, .gift-steps, .gift-benefit { grid-template-columns: minmax(0, 1fr); }
+  .gift-course-grid, .gift-steps, .gift-benefit, .gift-faq { grid-template-columns: minmax(0, 1fr); }
+  .gift-disclosure > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .gift-benefit-mark { width: 58px; }
   .gift-note span { display: block; }
   .gift-ticket::before, .gift-ticket::after { top: 65%; }
