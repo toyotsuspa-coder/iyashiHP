@@ -331,6 +331,7 @@
               <th scope="col">金額</th>
               <th scope="col">購入日</th>
               <th scope="col">有効期限</th>
+              <th scope="col">ステータス</th>
               <th scope="col">受け取り主コード</th>
               <th scope="col">送り主コード</th>
               <th scope="col">ギフトチケットURL（A）</th>
@@ -363,6 +364,7 @@
               <th scope="col">金額</th>
               <th scope="col">購入日</th>
               <th scope="col">有効期限</th>
+              <th scope="col">ステータス</th>
               <th scope="col">受け取り主コード</th>
               <th scope="col">送り主コード</th>
               <th scope="col">ギフトチケットURL（A）</th>
@@ -394,6 +396,7 @@
                 <th scope="col">金額</th>
                 <th scope="col">購入日</th>
                 <th scope="col">有効期限</th>
+                <th scope="col">ステータス</th>
                 <th scope="col">受け取り主コード</th>
                 <th scope="col">送り主コード</th>
                 <th scope="col">ギフトチケットURL（A）</th>
@@ -516,6 +519,46 @@
           typeof record.senderCouponUrl === 'string');
       }
 
+      function todayInJapan() {
+        var parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Tokyo',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).formatToParts(new Date());
+        var values = {};
+        parts.forEach(function (part) { values[part.type] = part.value; });
+        return values.year + '-' + values.month + '-' + values.day;
+      }
+
+      function hasUsedRecord(storageKey) {
+        if (!storageKey) return false;
+        try {
+          var stored = window.localStorage.getItem(storageKey);
+          if (!stored) return false;
+          var record = JSON.parse(stored);
+          return Boolean(record &&
+            typeof record.usedAt === 'string' &&
+            Number.isFinite(Date.parse(record.usedAt)));
+        } catch (error) {
+          return false;
+        }
+      }
+
+      function getIssuanceStatus(record) {
+        var giftUsed = hasUsedRecord(record.recipientCode
+          ? 'iyashi_gift_used_' + record.recipientCode
+          : '');
+        var senderUsed = hasUsedRecord(record.senderCode
+          ? 'iyashi_sender_coupon_used_' + record.senderCode
+          : '');
+        if (giftUsed || senderUsed) return '使用済み';
+        if (record.expirationDate && todayInJapan() > record.expirationDate) {
+          return '未使用有効期限切れ';
+        }
+        return '発行済み';
+      }
+
       function renderIssuanceRows(records, body, selectedBases, isTest) {
         while (body.firstChild) body.removeChild(body.firstChild);
         records.slice().reverse().forEach(function (record) {
@@ -540,6 +583,7 @@
             new Intl.NumberFormat('ja-JP').format(Number(record.amount)) + '円',
             record.purchaseDate,
             record.expirationDate,
+            getIssuanceStatus(record),
             record.recipientCode,
             record.senderCode
           ].forEach(function (value) {
@@ -751,6 +795,7 @@
           '金額',
           '購入日',
           '有効期限',
+          'ステータス',
           'ベース番号',
           '受け取り主コード',
           '受け取り主URL',
@@ -765,6 +810,7 @@
             record.amount,
             record.purchaseDate,
             record.expirationDate,
+            getIssuanceStatus(record),
             record.baseCode,
             record.recipientCode,
             record.recipientUrl,
@@ -806,6 +852,7 @@
           '金額',
           '購入日',
           '有効期限',
+          'ステータス',
           'ベース番号',
           '受け取り主コード',
           '受け取り主URL',
@@ -821,6 +868,7 @@
             record.amount,
             record.purchaseDate,
             record.expirationDate,
+            getIssuanceStatus(record),
             record.baseCode,
             record.recipientCode,
             record.recipientUrl,
@@ -836,6 +884,7 @@
             record.amount,
             record.purchaseDate,
             record.expirationDate,
+            getIssuanceStatus(record),
             record.baseCode,
             record.recipientCode,
             record.recipientUrl,
@@ -879,6 +928,7 @@
             new Intl.NumberFormat('ja-JP').format(Number(record.amount)) + '円',
             record.purchaseDate,
             record.expirationDate,
+            getIssuanceStatus(record),
             record.recipientCode,
             record.senderCode
           ].forEach(function (value) {
@@ -1270,6 +1320,30 @@
 
       loadSettingsAndHistory();
       loadTestIssuanceHistory();
+
+      window.addEventListener('storage', function (event) {
+        if (!event.key) return;
+        if (event.key.indexOf('iyashi_gift_used_') === 0 ||
+            event.key.indexOf('iyashi_sender_coupon_used_') === 0) {
+          renderIssuanceHistory();
+          renderTestIssuanceHistory();
+        }
+      });
+      window.addEventListener('focus', function () {
+        renderIssuanceHistory();
+        renderTestIssuanceHistory();
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) {
+          renderIssuanceHistory();
+          renderTestIssuanceHistory();
+        }
+      });
+      window.setInterval(function () {
+        renderIssuanceHistory();
+        renderTestIssuanceHistory();
+      }, 30000);
+
       var today = getLocalDateString(new Date());
       purchaseDateInput.value = today;
       expirationDateInput.value = addTwoMonths(today);

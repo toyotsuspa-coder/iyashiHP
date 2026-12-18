@@ -145,7 +145,7 @@
       </div>
       <p class="how-to"><strong>ご利用方法</strong><br>ご予約時の「予約に関するメモ」にクーポンコードをご記入ください。<br>次回ご来店時にこの画面をスタッフへご提示ください。ご予約時にクーポンコードとご希望の特典をお知らせいただくとスムーズです。どのコースでもご利用いただけます。</p>
       <a class="booking-link" id="senderCouponBookingLink" href="https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services" target="_blank" rel="noopener noreferrer">日程を予約する</a>
-      <button class="use-button" id="markSenderCouponUsed" type="button" disabled>このクーポンを使用済みにする</button>
+      <button class="use-button" id="markSenderCouponUsed" type="button" disabled>このクーポンを使用する</button>
       <p class="used-status" id="senderCouponUsedStatus" hidden></p>
       <p class="device-note" id="senderCouponDeviceNote" hidden>使用済み状態は端末に保存されます。別端末での二重利用防止のため店舗側でもコードを管理しています</p>
       <p class="status-message" id="couponStatus" role="status" aria-live="polite"></p>
@@ -269,7 +269,7 @@
         var available = !blockedReason;
         copyCodeButton.disabled = !code || !/^V\d+-[A-Z0-9-]+B$/.test(code);
         useButton.disabled = !available;
-        useButton.textContent = usedRecord ? '使用済みです' : 'このクーポンを使用済みにする';
+        useButton.textContent = usedRecord ? '使用済みです' : 'このクーポンを使用する';
         usedStatus.hidden = !usedRecord;
         deviceNote.hidden = !usedRecord;
         if (usedRecord) {
