@@ -132,6 +132,16 @@
     .history-table th, .history-table td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; }
     .history-table th { background: #f5f0e5; color: #765a2c; }
     .history-table td { color: var(--ink); }
+    .history-url {
+      display: inline-block;
+      max-width: 360px;
+      overflow: hidden;
+      color: #765a2c;
+      text-overflow: ellipsis;
+      text-decoration: underline;
+      white-space: nowrap;
+    }
+    .history-url:hover { color: var(--navy); }
     .history-table input[type="checkbox"] { width: 18px; min-height: 18px; padding: 0; accent-color: var(--gold); }
     .history-empty { margin: 16px 0 0; color: var(--muted); font-size: .9rem; }
     .history-dialog { width: min(960px, calc(100% - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); color: var(--ink); }
@@ -323,6 +333,8 @@
               <th scope="col">有効期限</th>
               <th scope="col">受け取り主コード</th>
               <th scope="col">送り主コード</th>
+              <th scope="col">ギフトチケットURL（A）</th>
+              <th scope="col">送り主様クーポンURL（B）</th>
             </tr>
           </thead>
           <tbody id="issuanceHistoryBody"></tbody>
@@ -353,6 +365,8 @@
               <th scope="col">有効期限</th>
               <th scope="col">受け取り主コード</th>
               <th scope="col">送り主コード</th>
+              <th scope="col">ギフトチケットURL（A）</th>
+              <th scope="col">送り主様クーポンURL（B）</th>
             </tr>
           </thead>
           <tbody id="testIssuanceHistoryBody"></tbody>
@@ -382,6 +396,8 @@
                 <th scope="col">有効期限</th>
                 <th scope="col">受け取り主コード</th>
                 <th scope="col">送り主コード</th>
+                <th scope="col">ギフトチケットURL（A）</th>
+                <th scope="col">送り主様クーポンURL（B）</th>
               </tr>
             </thead>
             <tbody id="historyDialogBody"></tbody>
@@ -529,6 +545,22 @@
           ].forEach(function (value) {
             var cell = document.createElement('td');
             cell.textContent = value;
+            row.appendChild(cell);
+          });
+          [
+            { label: 'ギフトチケットURL（A）を開く', url: record.recipientUrl },
+            { label: '送り主様クーポンURL（B）を開く', url: record.senderCouponUrl }
+          ].forEach(function (linkInfo) {
+            var cell = document.createElement('td');
+            var link = document.createElement('a');
+            link.className = 'history-url';
+            link.href = linkInfo.url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = linkInfo.url;
+            link.title = linkInfo.url;
+            link.setAttribute('aria-label', linkInfo.label);
+            cell.appendChild(link);
             row.appendChild(cell);
           });
           body.appendChild(row);
@@ -852,6 +884,21 @@
           ].forEach(function (value) {
             var cell = document.createElement('td');
             cell.textContent = value;
+            row.appendChild(cell);
+          });
+          [
+            { url: record.recipientUrl },
+            { url: record.senderCouponUrl }
+          ].forEach(function (linkInfo) {
+            var cell = document.createElement('td');
+            var link = document.createElement('a');
+            link.className = 'history-url';
+            link.href = linkInfo.url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = linkInfo.url;
+            link.title = linkInfo.url;
+            cell.appendChild(link);
             row.appendChild(cell);
           });
           historyDialogBody.appendChild(row);
