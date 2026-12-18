@@ -37,13 +37,17 @@
     .lead { max-width: 680px; margin: 12px auto 0; color: rgba(255,253,249,.8); }
     .staff-warning {
       margin: 22px 0;
-      padding: 16px 18px;
+      padding: 12px 16px;
       border: 1px solid rgba(234,217,174,.65);
       border-radius: 12px;
       background: rgba(234,217,174,.11);
       color: #fff7e2;
-      font-size: .9rem;
+      font-size: .84rem;
+      line-height: 1.6;
     }
+    .staff-warning summary { font-weight: 700; cursor: pointer; }
+    .staff-warning[open] summary { margin-bottom: 6px; }
+    .staff-warning p { margin: 0; }
     .panel {
       margin-top: 20px;
       padding: clamp(20px, 5vw, 34px);
@@ -54,6 +58,13 @@
       box-shadow: 0 18px 48px rgba(0,0,0,.2);
     }
     .panel h2 { margin: 0 0 20px; color: #765a2c; font-size: 1.35rem; }
+    .guide-panel { border-color: rgba(194,161,93,.7); }
+    .guide-panel h2 { margin-bottom: 12px; }
+    .guide-lead { margin: 0 0 12px; color: var(--muted); }
+    .guide-steps { margin: 0; padding-left: 1.5em; }
+    .guide-steps li { margin: 10px 0; padding-left: 4px; }
+    .guide-steps strong { color: #765a2c; }
+    .guide-note { margin: 14px 0 0; padding: 12px 14px; border-radius: 9px; background: #f5f0e5; color: var(--muted); font-size: .86rem; }
     .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
     .field { min-width: 0; }
     .field--wide { grid-column: 1 / -1; }
@@ -66,6 +77,10 @@
       border-radius: 8px;
       background: #fff;
       color: var(--ink);
+    }
+    input:not([readonly]), select, textarea:not([readonly]) {
+      border: 2px solid #9a7a3d;
+      background: #fffefa;
     }
     input:focus, select:focus, textarea:focus, button:focus-visible {
       outline: 3px solid rgba(194,161,93,.42);
@@ -124,7 +139,7 @@
       .inline-controls, .output-row { flex-direction: column; }
       .inline-controls .button, .output-row .button { width: 100%; }
       .actions .button { width: 100%; }
-      .staff-warning { padding: 14px; }
+      .staff-warning { padding: 12px 14px; font-size: .8rem; }
     }
   </style>
 </head>
@@ -133,39 +148,35 @@
     <header class="header">
       <p class="eyebrow">STAFF ONLY · 癒sis 吹田・豊津</p>
       <h1>ギフトチケット発行</h1>
-      <p class="lead">購入ごとに新しいコードを発行し、受け手用URLと送り主様用特典コード、LINE返信文をまとめて作成します。</p>
+      <p class="lead">購入ごとに新しいコードを発行し、受け手用URL・送り主様用特典コード・LINE返信文をまとめて作成します。</p>
     </header>
 
-    <aside class="staff-warning" role="note">
-      <strong>スタッフ専用・取り扱い注意</strong><br>
-      このHTMLにはログイン制御がありません。公開サイトに置く場合も、このURLをお客様へ共有しないでください。購入者名を含む発行記録はこのブラウザー内だけに保存されます。端末を共有する場合はご注意のうえ、CSVを安全に保管してください。
-    </aside>
+    <details class="staff-warning">
+      <summary>スタッフ専用｜URL共有禁止（注意事項）</summary>
+      <p>ログイン制限はありません。購入記録はこのブラウザーに保存されます。CSVは安全に保管してください。</p>
+    </details>
+
+    <section class="panel guide-panel" aria-labelledby="guideHeading">
+      <h2 id="guideHeading">かんたん操作ガイド</h2>
+      <p class="guide-lead">お支払い情報を確認して、1件ずつ発行してください。</p>
+      <ol class="guide-steps">
+        <li><strong>購入情報を入力</strong>：券種、購入日、購入者名（姓・名）を入力します。有効期限は購入日の2か月後に自動設定されます。</li>
+        <li><strong>発行番号を確認</strong>：購入日・ランダム文字列・同日連番（01、02…）を自動設定します。発行後は次の番号に自動更新されます。</li>
+        <li><strong>コードと文面を発行</strong>：「コードとLINE文面を発行」を押すと、受け取り主用（A）・送り主様用（B）のコード、各専用URL、2種類のLINE文面が表示されます。必要な「コピー」ボタンを押してお使いください。</li>
+        <li><strong>購入者一覧を確認</strong>：発行後、ページ下部の「購入者・発行記録」に名前とコードが保存されます。「CSVを書き出す」で手元に保存できます。</li>
+      </ol>
+    </section>
 
     <form class="panel" id="giftGeneratorForm" novalidate>
       <h2>発行内容</h2>
       <div class="form-grid">
-        <div class="field field--wide">
-          <label for="baseUrl">チケットページのベースURL</label>
-          <div class="inline-controls">
-            <input id="baseUrl" name="baseUrl" type="url" value="https://toyotsuspa-coder.github.io/iyashiHP/ticket.html" autocomplete="url" required>
-            <button class="button button--secondary button--small" id="saveBaseUrls" type="button">URLを保存</button>
-          </div>
-          <p class="help">下の2つのURLを保存すると、次回もこのブラウザーで使えます。</p>
-        </div>
-
-        <div class="field field--wide">
-          <label for="senderCouponBaseUrl">送り主様クーポンページのベースURL</label>
-          <input id="senderCouponBaseUrl" name="senderCouponBaseUrl" type="url" value="https://toyotsuspa-coder.github.io/iyashiHP/sender-coupon.html" autocomplete="url" required>
-          <p class="help">Bコードと有効期限を表示する送り主様専用ページです。</p>
-        </div>
-
         <div class="field">
           <label for="amount">金額券種</label>
           <select id="amount" name="amount" required>
-            <option value="7000">【ギフト券】7,000円（60分コース目安）</option>
-            <option value="9000" selected>【ギフト券】9,000円（80分コース目安／人気No.1・足湯と選べる香り付き♪）</option>
-            <option value="10000">【ギフト券】10,000円（90分コース目安／余裕の贅沢ケア）</option>
-            <option value="12000">【ギフト券】12,000円（120分コース目安／ホットアイマスク付き♪）</option>
+            <option value="7000">【ギフト券】7,000円</option>
+            <option value="9000" selected>【ギフト券】9,000円</option>
+            <option value="10000">【ギフト券】10,000円</option>
+            <option value="12000">【ギフト券】12,000円</option>
           </select>
         </div>
 
@@ -189,21 +200,35 @@
           <input id="expirationDate" name="expirationDate" type="date" required>
           <p class="help">購入日から2か月後を自動設定。必要に応じて変更できます。</p>
         </div>
-
-        <div class="field">
-          <label for="baseCode">購入コード／ベース番号</label>
-          <div class="inline-controls">
-            <input id="baseCode" name="baseCode" type="text" maxlength="28" autocomplete="off" spellcheck="false" aria-describedby="baseCodeHelp" required>
-            <button class="button button--secondary button--small" id="randomizeBaseCode" type="button">ランダム生成</button>
-          </div>
-          <p class="help" id="baseCodeHelp">半角英数字とハイフン。A/Bは自動で付与されます（例：GIFT002 → V9000-GIFT002A / V9000-GIFT002B）。</p>
-        </div>
       </div>
 
       <div class="actions">
         <button class="button" id="issueGift" type="submit">コードとLINE文面を発行</button>
       </div>
       <p class="status" id="formStatus" role="status" aria-live="polite"></p>
+
+      <div class="form-grid">
+        <div class="field field--wide">
+          <label for="baseUrl">ギフトチケットURL（A）</label>
+          <input id="baseUrl" name="baseUrl" type="url" value="https://toyotsuspa-coder.github.io/iyashiHP/ticket.html" readonly>
+          <p class="help">発行時にAコードと有効期限を付けた専用URLを作成します。</p>
+        </div>
+
+        <div class="field field--wide">
+          <label for="senderCouponBaseUrl">送り主様サンキュークーポンURL（B）</label>
+          <input id="senderCouponBaseUrl" name="senderCouponBaseUrl" type="url" value="https://toyotsuspa-coder.github.io/iyashiHP/sender-coupon.html" readonly>
+          <p class="help">発行時にBコードと有効期限を付けた専用URLを作成します。</p>
+        </div>
+
+        <div class="field field--wide">
+          <label for="baseCode">発行番号（自動生成）</label>
+          <div class="inline-controls">
+            <input id="baseCode" name="baseCode" type="text" maxlength="28" autocomplete="off" spellcheck="false" aria-describedby="baseCodeHelp" readonly required>
+            <button class="button button--secondary button--small" id="randomizeBaseCode" type="button">番号を再生成</button>
+          </div>
+          <p class="help" id="baseCodeHelp">購入日8桁-ランダム8文字-同日連番（01〜）。発行コードの末尾にA（受け手用）／B（送り主様用）が付きます。</p>
+        </div>
+      </div>
     </form>
 
     <section class="panel" id="generatedResult" aria-labelledby="resultHeading" hidden>
@@ -292,14 +317,12 @@
     (function () {
       'use strict';
 
-      var BASE_URL_KEY = 'iyashi_gift_generator_base_url';
-      var SENDER_COUPON_URL_KEY = 'iyashi_gift_generator_sender_coupon_url';
+      var TICKET_BASE_URL = 'https://toyotsuspa-coder.github.io/iyashiHP/ticket.html';
+      var SENDER_COUPON_BASE_URL = 'https://toyotsuspa-coder.github.io/iyashiHP/sender-coupon.html';
       var ISSUED_BASES_KEY = 'iyashi_gift_generator_issued_bases';
       var SQUARE_BOOKING_URL = 'https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services/NNRXAP4BYMJNEOGXGNNG35J4';
       var RANDOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       var form = document.getElementById('giftGeneratorForm');
-      var baseUrlInput = document.getElementById('baseUrl');
-      var senderCouponBaseUrlInput = document.getElementById('senderCouponBaseUrl');
       var amountInput = document.getElementById('amount');
       var purchaseDateInput = document.getElementById('purchaseDate');
       var purchaserSurnameInput = document.getElementById('purchaserSurname');
@@ -350,19 +373,6 @@
         return date;
       }
 
-      function validateBaseUrl(value) {
-        var url;
-        try {
-          url = new URL(value);
-        } catch (error) {
-          throw new Error('ベースURLを正しいURL形式で入力してください。');
-        }
-        if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-          throw new Error('ベースURLはhttps://またはhttp://から始まるURLを入力してください。');
-        }
-        return url;
-      }
-
       function isValidIssuanceRecord(record) {
         return Boolean(record &&
           typeof record.purchaserSurname === 'string' &&
@@ -404,10 +414,6 @@
 
       function loadSettingsAndHistory() {
         try {
-          var savedBaseUrl = window.localStorage.getItem(BASE_URL_KEY);
-          if (savedBaseUrl) baseUrlInput.value = savedBaseUrl;
-          var savedSenderCouponUrl = window.localStorage.getItem(SENDER_COUPON_URL_KEY);
-          if (savedSenderCouponUrl) senderCouponBaseUrlInput.value = savedSenderCouponUrl;
           var savedBases = window.localStorage.getItem(ISSUED_BASES_KEY);
           if (savedBases) {
             var parsedBases = JSON.parse(savedBases);
@@ -434,38 +440,37 @@
         renderIssuanceHistory();
       }
 
-      function makeRandomBaseCode() {
+      function getNextDailySequence(dateDigits) {
+        var highestSequence = 0;
+        var pattern = new RegExp('^' + dateDigits + '-[A-Z0-9]{8}-(\\d+)$');
+        issuedBases.forEach(function (baseCode) {
+          var match = pattern.exec(baseCode);
+          if (match) highestSequence = Math.max(highestSequence, Number(match[1]));
+        });
+        return highestSequence + 1;
+      }
+
+      function makeRandomBaseCode(purchaseDateValue) {
         if (!window.crypto || !window.crypto.getRandomValues) {
           throw new Error('安全なランダム生成に対応していないブラウザーです。別のブラウザーでお試しください。');
         }
+        if (!parseLocalDate(purchaseDateValue)) {
+          throw new Error('購入日を確認してから番号を生成してください。');
+        }
+        var dateDigits = purchaseDateValue.replace(/-/g, '');
+        var sequence = String(getNextDailySequence(dateDigits)).padStart(2, '0');
         var bytes = new Uint8Array(8);
         var candidate;
         var attempts = 0;
         do {
           window.crypto.getRandomValues(bytes);
-          candidate = 'GIFT' + Array.prototype.map.call(bytes, function (value) {
+          candidate = dateDigits + '-' + Array.prototype.map.call(bytes, function (value) {
             return RANDOM_ALPHABET.charAt(value % RANDOM_ALPHABET.length);
-          }).join('');
+          }).join('') + '-' + sequence;
           attempts += 1;
           if (attempts > 100) throw new Error('新しいコードを生成できませんでした。もう一度お試しください。');
         } while (issuedBases.has(candidate) || candidate === baseCodeInput.value);
         return candidate;
-      }
-
-      function saveBaseUrls() {
-        try {
-          var url = validateBaseUrl(baseUrlInput.value.trim());
-          var senderCouponUrl = validateBaseUrl(senderCouponBaseUrlInput.value.trim());
-          window.localStorage.setItem(BASE_URL_KEY, url.href);
-          window.localStorage.setItem(SENDER_COUPON_URL_KEY, senderCouponUrl.href);
-          baseUrlInput.value = url.href;
-          senderCouponBaseUrlInput.value = senderCouponUrl.href;
-          showStatus(formStatus, '2つのベースURLをこのブラウザーに保存しました。', false);
-          return true;
-        } catch (error) {
-          showStatus(formStatus, error.message || 'ベースURLを保存できませんでした。', true);
-          return false;
-        }
       }
 
       function saveIssuanceRecord(baseCode, record) {
@@ -646,16 +651,15 @@
         ].join('\n');
       }
 
-      document.getElementById('saveBaseUrls').addEventListener('click', saveBaseUrls);
       exportRecordsButton.addEventListener('click', exportIssuanceRecords);
       clearRecordsButton.addEventListener('click', clearPurchaserRecords);
 
       document.getElementById('randomizeBaseCode').addEventListener('click', function () {
         try {
-          baseCodeInput.value = makeRandomBaseCode();
-          showStatus(formStatus, '新しいベース番号を生成しました。発行ボタンを押すと発行履歴に記録されます。', false);
+          baseCodeInput.value = makeRandomBaseCode(purchaseDateInput.value);
+          showStatus(formStatus, '発行番号を再生成しました。', false);
         } catch (error) {
-          showStatus(formStatus, error.message || 'ランダムコードを生成できませんでした。', true);
+          showStatus(formStatus, error.message || '発行番号を生成できませんでした。', true);
         }
       });
 
@@ -665,7 +669,12 @@
           return;
         }
         expirationDateInput.value = addTwoMonths(purchaseDateInput.value);
-        showStatus(formStatus, '有効期限を購入日の2か月後に更新しました。必要に応じて手動で調整してください。', false);
+        try {
+          baseCodeInput.value = makeRandomBaseCode(purchaseDateInput.value);
+          showStatus(formStatus, '有効期限と発行番号を更新しました。', false);
+        } catch (error) {
+          showStatus(formStatus, error.message || '発行番号を生成できませんでした。', true);
+        }
       });
 
       form.addEventListener('submit', function (event) {
@@ -676,6 +685,8 @@
           showStatus(formStatus, '発行履歴を確認できないため発行できません。', true);
           return;
         }
+        loadSettingsAndHistory();
+        if (!issuanceStorageAvailable) return;
 
         var baseCode = baseCodeInput.value.trim().toUpperCase();
         var purchaseDate = parseLocalDate(purchaseDateInput.value);
@@ -683,25 +694,23 @@
         var purchaserSurname = purchaserSurnameInput.value.trim();
         var purchaserGivenName = purchaserGivenNameInput.value.trim();
         var amount = amountInput.value;
-        var baseUrl;
-        var senderCouponBaseUrl;
-        try {
-          baseUrl = validateBaseUrl(baseUrlInput.value.trim());
-          senderCouponBaseUrl = validateBaseUrl(senderCouponBaseUrlInput.value.trim());
-        } catch (error) {
-          showStatus(formStatus, error.message, true);
-          return;
-        }
-        if (!/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(baseCode)) {
-          showStatus(formStatus, 'ベース番号は半角英数字とハイフンのみで入力してください。', true);
-          return;
-        }
-        if (baseCode.length > 28) {
-          showStatus(formStatus, 'ベース番号は28文字以内で入力してください。', true);
-          return;
-        }
         if (!purchaseDate || !expirationDate) {
           showStatus(formStatus, '購入日と有効期限を正しく入力してください。', true);
+          return;
+        }
+        var dateDigits = purchaseDateInput.value.replace(/-/g, '');
+        var baseCodeMatch = /^(\d{8})-([A-Z0-9]{8})-(\d{2,})$/.exec(baseCode);
+        if (!baseCodeMatch || baseCodeMatch[1] !== dateDigits || baseCode.length > 28) {
+          showStatus(formStatus, '発行番号の形式が購入日と一致しません。番号を再生成してください。', true);
+          return;
+        }
+        if (Number(baseCodeMatch[3]) !== getNextDailySequence(dateDigits)) {
+          try {
+            baseCodeInput.value = makeRandomBaseCode(purchaseDateInput.value);
+            showStatus(formStatus, '発行履歴に合わせて番号を更新しました。確認してから、もう一度発行してください。', false);
+          } catch (error) {
+            showStatus(formStatus, error.message || '発行番号を更新できませんでした。', true);
+          }
           return;
         }
         if (!purchaserSurname || !purchaserGivenName) {
@@ -719,11 +728,11 @@
 
         var recipientCode = 'V' + amount + '-' + baseCode + 'A';
         var senderCode = 'V' + amount + '-' + baseCode + 'B';
-        var ticketUrl = new URL(baseUrl.href);
+        var ticketUrl = new URL(TICKET_BASE_URL);
         ticketUrl.searchParams.set('code', recipientCode);
         ticketUrl.searchParams.set('amount', amount);
         ticketUrl.searchParams.set('exp', expirationDateInput.value);
-        var senderCouponUrl = new URL(senderCouponBaseUrl.href);
+        var senderCouponUrl = new URL(SENDER_COUPON_BASE_URL);
         senderCouponUrl.searchParams.set('code', senderCode);
         senderCouponUrl.searchParams.set('exp', expirationDateInput.value);
         var issuanceRecord = {
@@ -756,7 +765,12 @@
           expirationDateInput.value
         );
         resultPanel.hidden = false;
-        showStatus(formStatus, '発行しました。購入者名とコードは下の一覧にも保存されています。', false);
+        try {
+          baseCodeInput.value = makeRandomBaseCode(purchaseDateInput.value);
+          showStatus(formStatus, '発行しました。次の発行番号も準備しました。購入者名とコードは下の一覧にも保存されています。', false);
+        } catch (error) {
+          showStatus(formStatus, '発行しましたが、次の番号を生成できませんでした。番号を再生成してください。', true);
+        }
         resultPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
 
@@ -789,10 +803,10 @@
       purchaseDateInput.value = today;
       expirationDateInput.value = addTwoMonths(today);
       try {
-        baseCodeInput.value = makeRandomBaseCode();
+        baseCodeInput.value = makeRandomBaseCode(today);
       } catch (error) {
         baseCodeInput.value = '';
-        showStatus(formStatus, error.message || 'ランダムコードを生成できませんでした。', true);
+        showStatus(formStatus, error.message || '発行番号を生成できませんでした。', true);
       }
     })();
   </script>
