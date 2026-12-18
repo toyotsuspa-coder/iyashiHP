@@ -23,7 +23,6 @@
   var ticketExpiration = document.getElementById('ticketExpiration');
   var sampleNotice = document.getElementById('ticketSampleNotice');
   var usedStatus = document.getElementById('ticketUsedStatus');
-  var deviceNote = document.getElementById('ticketDeviceNote');
   var confirmation = document.getElementById('expirationConfirmed');
   var bookingLink = document.getElementById('ticketLineLink');
   var ticketMessage = document.getElementById('ticketMessage');
@@ -36,6 +35,44 @@
   var useConfirmStep = document.getElementById('ticketUseConfirmStep');
   var continueUseButton = document.getElementById('continueTicketUse');
   var confirmUseButton = document.getElementById('confirmTicketUse');
+  var GIFT_API_BASE = (window.IYASHI_GIFT_API_BASE || '').replace(/\/$/, '');
+  var statusChannel = null;
+  if ('BroadcastChannel' in window) {
+    statusChannel = new BroadcastChannel('iyashi-gift-status');
+  }
+
+  function broadcastUsedStatus(type, usedAt) {
+    if (statusChannel) {
+      statusChannel.postMessage({ code: code, type: type, usedAt: usedAt });
+    }
+
+    function refreshSharedUsedStatus() {
+      if (!GIFT_API_BASE || isSample) return;
+      fetch(GIFT_API_BASE + '/api/gift/status?codes=' + encodeURIComponent(code))
+        .then(function (response) {
+          if (!response.ok) throw new Error('status');
+          return response.json();
+        })
+        .then(function (data) {
+          var shared = data && data.statuses && data.statuses[code];
+          if (shared && shared.usedAt) {
+            usedRecord = shared;
+            try {
+              window.localStorage.setItem(storageKey, JSON.stringify(shared));
+            } catch (_) {}
+            renderState();
+          }
+        })
+        .catch(function () {});
+    }
+    if (GIFT_API_BASE) {
+      fetch(GIFT_API_BASE + '/api/gift/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code, type: type, usedAt: usedAt })
+      }).catch(function () {});
+    }
+  }
 
   function parseAmount(value) {
     if (!value || !/^\d+$/.test(value)) return null;
@@ -150,7 +187,6 @@
     if (usedRecord) {
       usedStatus.textContent = '使用済み（' + formatUsageDate(usedRecord.usedAt) + '）';
     }
-    deviceNote.hidden = !usedRecord;
 
     if (blockedReason) {
       ticketState.textContent = blockedReason;
@@ -173,6 +209,8 @@
 
   usedRecord = readUsedRecord();
   renderState();
+  refreshSharedUsedStatus();
+  window.setInterval(refreshSharedUsedStatus, 10000);
 
   confirmation.addEventListener('change', renderState);
 
@@ -256,6 +294,7 @@
       }
       usedRecord = { usedAt: new Date().toISOString() };
       window.localStorage.setItem(storageKey, JSON.stringify(usedRecord));
+      broadcastUsedStatus('gift', usedRecord.usedAt);
     } catch (error) {
       usedRecord = null;
       storageError = true;
@@ -274,6 +313,14 @@
     if (usedRecord && useDialog.open) useDialog.close();
     renderState();
   });
+
+  if (statusChannel) {
+    statusChannel.addEventListener('message', function (event) {
+      if (!event.data || event.data.code !== code || event.data.type !== 'gift') return;
+      usedRecord = { usedAt: event.data.usedAt };
+      renderState();
+    });
+  }
 
   if (expirationDate) {
     var now = new Date();

@@ -104,7 +104,6 @@
       cursor: pointer;
     }
     .used-status { margin: 18px 0 0; color: #85602f; font-weight: 700; text-align: center; }
-    .device-note { margin: 8px 0 0; color: var(--muted); font-size: .8rem; text-align: center; }
     .use-dialog {
       width: min(440px, calc(100% - 32px));
       padding: 26px;
@@ -147,7 +146,6 @@
       <a class="booking-link" id="senderCouponBookingLink" href="https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services" target="_blank" rel="noopener noreferrer">日程を予約する</a>
       <button class="use-button" id="markSenderCouponUsed" type="button" disabled>このクーポンを使用する</button>
       <p class="used-status" id="senderCouponUsedStatus" hidden></p>
-      <p class="device-note" id="senderCouponDeviceNote" hidden>使用済み状態は端末に保存されます。別端末での二重利用防止のため店舗側でもコードを管理しています</p>
       <p class="status-message" id="couponStatus" role="status" aria-live="polite"></p>
     </section>
     <p class="fine-print">クーポンは1回限りです。ご利用時はスタッフがコードを確認します。</p>
@@ -186,7 +184,6 @@
       var copyStatus = document.getElementById('copyStatus');
       var useButton = document.getElementById('markSenderCouponUsed');
       var usedStatus = document.getElementById('senderCouponUsedStatus');
-      var deviceNote = document.getElementById('senderCouponDeviceNote');
       var useDialog = document.getElementById('senderCouponUseDialog');
       var useWarningStep = document.getElementById('senderCouponUseWarningStep');
       var useConfirmStep = document.getElementById('senderCouponUseConfirmStep');
@@ -196,6 +193,44 @@
       var storageKey = code ? 'iyashi_sender_coupon_used_' + code : '';
       var usedRecord = null;
       var storageError = false;
+      var GIFT_API_BASE = (window.IYASHI_GIFT_API_BASE || '').replace(/\/$/, '');
+      var statusChannel = null;
+      if ('BroadcastChannel' in window) {
+        statusChannel = new BroadcastChannel('iyashi-gift-status');
+      }
+
+      function broadcastUsedStatus(type, usedAt) {
+        if (statusChannel) {
+          statusChannel.postMessage({ code: code, type: type, usedAt: usedAt });
+        }
+
+        function refreshSharedUsedStatus() {
+          if (!GIFT_API_BASE) return;
+          fetch(GIFT_API_BASE + '/api/gift/status?codes=' + encodeURIComponent(code))
+            .then(function (response) {
+              if (!response.ok) throw new Error('status');
+              return response.json();
+            })
+            .then(function (data) {
+              var shared = data && data.statuses && data.statuses[code];
+              if (shared && shared.usedAt) {
+                usedRecord = shared;
+                try {
+                  window.localStorage.setItem(storageKey, JSON.stringify(shared));
+                } catch (error) {}
+                renderUsedState();
+              }
+            })
+            .catch(function () {});
+        }
+        if (GIFT_API_BASE) {
+          fetch(GIFT_API_BASE + '/api/gift/status', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: code, type: type, usedAt: usedAt })
+          }).catch(function () {});
+        }
+      }
 
       bookingLink.href = SQUARE_BOOKING_URL;
 
@@ -271,7 +306,6 @@
         useButton.disabled = !available;
         useButton.textContent = usedRecord ? '使用済みです' : 'このクーポンを使用する';
         usedStatus.hidden = !usedRecord;
-        deviceNote.hidden = !usedRecord;
         if (usedRecord) {
           usedStatus.textContent = '使用済み（' + formatUsageDate(usedRecord.usedAt) + '）';
         }
@@ -285,6 +319,7 @@
       var expirationDate = parseDate(expirationValue);
       expirationElement.textContent = expirationDate ? formatDate(expirationDate) : '有効期限を確認できません';
       usedRecord = readUsedRecord();
+      refreshSharedUsedStatus();
 
       if (!/^V\d+-[A-Z0-9-]+B$/.test(code) || !expirationDate) {
         badge.textContent = '内容を確認できません';
@@ -372,6 +407,7 @@
           }
           usedRecord = { usedAt: new Date().toISOString() };
           window.localStorage.setItem(storageKey, JSON.stringify(usedRecord));
+          broadcastUsedStatus('sender', usedRecord.usedAt);
         } catch (error) {
           usedRecord = null;
           storageError = true;
@@ -391,6 +427,15 @@
         renderUsedState();
       });
 
+      if (statusChannel) {
+        statusChannel.addEventListener('message', function (event) {
+          if (!event.data || event.data.code !== code || event.data.type !== 'sender') return;
+          usedRecord = { usedAt: event.data.usedAt };
+          renderUsedState();
+        });
+      }
+
+      window.setInterval(refreshSharedUsedStatus, 10000);
       renderUsedState();
     })();
   </script>

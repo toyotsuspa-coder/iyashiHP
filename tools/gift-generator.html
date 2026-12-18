@@ -331,7 +331,8 @@
               <th scope="col">金額</th>
               <th scope="col">購入日</th>
               <th scope="col">有効期限</th>
-              <th scope="col">ステータス</th>
+              <th scope="col">ギフトチケット（A）ステータス</th>
+              <th scope="col">送り主クーポン（B）ステータス</th>
               <th scope="col">受け取り主コード</th>
               <th scope="col">送り主コード</th>
               <th scope="col">ギフトチケットURL（A）</th>
@@ -364,7 +365,8 @@
               <th scope="col">金額</th>
               <th scope="col">購入日</th>
               <th scope="col">有効期限</th>
-              <th scope="col">ステータス</th>
+              <th scope="col">ギフトチケット（A）ステータス</th>
+              <th scope="col">送り主クーポン（B）ステータス</th>
               <th scope="col">受け取り主コード</th>
               <th scope="col">送り主コード</th>
               <th scope="col">ギフトチケットURL（A）</th>
@@ -396,7 +398,8 @@
                 <th scope="col">金額</th>
                 <th scope="col">購入日</th>
                 <th scope="col">有効期限</th>
-                <th scope="col">ステータス</th>
+                <th scope="col">ギフトチケット（A）ステータス</th>
+                <th scope="col">送り主クーポン（B）ステータス</th>
                 <th scope="col">受け取り主コード</th>
                 <th scope="col">送り主コード</th>
                 <th scope="col">ギフトチケットURL（A）</th>
@@ -422,6 +425,7 @@
 
       var TICKET_BASE_URL = 'https://toyotsuspa-coder.github.io/iyashiHP/ticket.html';
       var SENDER_COUPON_BASE_URL = 'https://toyotsuspa-coder.github.io/iyashiHP/sender-coupon.html';
+      var GIFT_API_BASE = (window.IYASHI_GIFT_API_BASE || '').replace(/\/$/, '');
       var ISSUED_BASES_KEY = 'iyashi_gift_generator_issued_bases';
       var TEST_ISSUED_BASES_KEY = 'iyashi_gift_generator_test_issued_bases';
       var SQUARE_BOOKING_URL = 'https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services';
@@ -463,6 +467,7 @@
       var testStorageAvailable = true;
       var selectedIssuanceBases = new Set();
       var selectedTestIssuanceBases = new Set();
+      var sharedGiftStatusCache = {};
       var openHistoryDialogButton = document.getElementById('openHistoryDialog');
       var historyDialog = document.getElementById('historyDialog');
       var closeHistoryDialogButton = document.getElementById('closeHistoryDialog');
@@ -545,14 +550,24 @@
         }
       }
 
-      function getIssuanceStatus(record) {
-        var giftUsed = hasUsedRecord(record.recipientCode
-          ? 'iyashi_gift_used_' + record.recipientCode
-          : '');
-        var senderUsed = hasUsedRecord(record.senderCode
-          ? 'iyashi_sender_coupon_used_' + record.senderCode
-          : '');
-        if (giftUsed || senderUsed) return '使用済み';
+      function getCodeStatus(code, storageKey, sharedUsedRecord) {
+        if (sharedUsedRecord && sharedUsedRecord.usedAt) return '使用済み';
+        if (hasUsedRecord(storageKey)) return '使用済み';
+        return '';
+      }
+
+      function getIssuanceStatus(record, codeType) {
+        if (codeType === 'gift') {
+          var giftStatus = getCodeStatus(record.recipientCode,
+            'iyashi_gift_used_' + record.recipientCode,
+            sharedGiftStatusCache[record.recipientCode]);
+          if (giftStatus) return giftStatus;
+        } else {
+          var senderStatus = getCodeStatus(record.senderCode,
+            'iyashi_sender_coupon_used_' + record.senderCode,
+            sharedGiftStatusCache[record.senderCode]);
+          if (senderStatus) return senderStatus;
+        }
         if (record.expirationDate && todayInJapan() > record.expirationDate) {
           return '未使用有効期限切れ';
         }
@@ -583,7 +598,8 @@
             new Intl.NumberFormat('ja-JP').format(Number(record.amount)) + '円',
             record.purchaseDate,
             record.expirationDate,
-            getIssuanceStatus(record),
+            getIssuanceStatus(record, 'gift'),
+            getIssuanceStatus(record, 'sender'),
             record.recipientCode,
             record.senderCode
           ].forEach(function (value) {
@@ -690,6 +706,7 @@
           showStatus(formStatus, 'このブラウザーの設定または発行履歴を読み込めません。履歴を確認できないため発行を停止しました。', true);
         }
         renderIssuanceHistory();
+        mergeSharedRecords(issuanceRecords, false);
       }
 
       function loadTestIssuanceHistory() {
@@ -703,6 +720,83 @@
           showStatus(formStatus, 'テスト発行履歴を読み込めません。テスト発行を停止しました。', true);
         }
         renderTestIssuanceHistory();
+        mergeSharedRecords(testIssuanceRecords, true);
+      }
+
+      function giftApiRequest(path, options) {
+        if (!GIFT_API_BASE) return Promise.reject(new Error('共有台帳APIが未設定です'));
+        return fetch(GIFT_API_BASE + path, options).then(function (response) {
+          if (!response.ok) throw new Error('共有台帳APIの応答が不正です');
+          return response.json();
+        });
+      }
+
+      function syncIssuanceRecord(record, isTest) {
+        if (!GIFT_API_BASE) return;
+        giftApiRequest('/api/gift/records', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: isTest ? 'test' : 'production', record: record })
+        }).catch(function () {});
+      }
+
+      function mergeSharedRecords(records, isTest) {
+        if (!GIFT_API_BASE) return;
+        giftApiRequest('/api/gift/records?mode=' + (isTest ? 'test' : 'production'))
+          .then(function (data) {
+            if (!data || !Array.isArray(data.records)) return;
+            var merged = records.concat([]);
+            var known = new Set(merged.map(function (record) { return record.baseCode; }));
+            data.records.forEach(function (record) {
+              if (!isValidIssuanceRecord(record) || known.has(record.baseCode)) return;
+              merged.push(record);
+              known.add(record.baseCode);
+            });
+            if (isTest) {
+              testIssuanceRecords = merged;
+              data.records.forEach(function (record) { testIssuedBases.add(record.baseCode); });
+              try {
+                window.localStorage.setItem(TEST_ISSUED_BASES_KEY, JSON.stringify({
+                  bases: Array.from(testIssuedBases),
+                  records: merged
+                }));
+              } catch (_) {}
+              renderTestIssuanceHistory();
+            } else {
+              issuanceRecords = merged;
+              data.records.forEach(function (record) { issuedBases.add(record.baseCode); });
+              try {
+                window.localStorage.setItem(ISSUED_BASES_KEY, JSON.stringify({
+                  bases: Array.from(issuedBases),
+                  records: merged
+                }));
+              } catch (_) {}
+              renderIssuanceHistory();
+            }
+          }).catch(function () {});
+      }
+
+      function refreshSharedStatuses() {
+        var records = issuanceRecords.concat(testIssuanceRecords);
+        var codes = [];
+        records.forEach(function (record) {
+          if (record.recipientCode) codes.push(record.recipientCode);
+          if (record.senderCode) codes.push(record.senderCode);
+        });
+        if (!GIFT_API_BASE || codes.length === 0) {
+          renderIssuanceHistory();
+          renderTestIssuanceHistory();
+          return;
+        }
+        giftApiRequest('/api/gift/status?codes=' + encodeURIComponent(Array.from(new Set(codes)).join(',')))
+          .then(function (data) {
+            sharedGiftStatusCache = data && data.statuses ? data.statuses : {};
+            renderIssuanceHistory();
+            renderTestIssuanceHistory();
+          }).catch(function () {
+            renderIssuanceHistory();
+            renderTestIssuanceHistory();
+          });
       }
 
       function getNextDailySequence(dateDigits, bases) {
@@ -769,6 +863,7 @@
           issuanceRecords = nextRecords;
           renderIssuanceHistory();
         }
+        syncIssuanceRecord(record, isTest);
         return true;
       }
 
@@ -795,7 +890,8 @@
           '金額',
           '購入日',
           '有効期限',
-          'ステータス',
+          'ギフトチケット（A）ステータス',
+          '送り主クーポン（B）ステータス',
           'ベース番号',
           '受け取り主コード',
           '受け取り主URL',
@@ -810,7 +906,8 @@
             record.amount,
             record.purchaseDate,
             record.expirationDate,
-            getIssuanceStatus(record),
+            getIssuanceStatus(record, 'gift'),
+            getIssuanceStatus(record, 'sender'),
             record.baseCode,
             record.recipientCode,
             record.recipientUrl,
@@ -852,7 +949,8 @@
           '金額',
           '購入日',
           '有効期限',
-          'ステータス',
+          'ギフトチケット（A）ステータス',
+          '送り主クーポン（B）ステータス',
           'ベース番号',
           '受け取り主コード',
           '受け取り主URL',
@@ -868,7 +966,8 @@
             record.amount,
             record.purchaseDate,
             record.expirationDate,
-            getIssuanceStatus(record),
+            getIssuanceStatus(record, 'gift'),
+            getIssuanceStatus(record, 'sender'),
             record.baseCode,
             record.recipientCode,
             record.recipientUrl,
@@ -884,7 +983,8 @@
             record.amount,
             record.purchaseDate,
             record.expirationDate,
-            getIssuanceStatus(record),
+            getIssuanceStatus(record, 'gift'),
+            getIssuanceStatus(record, 'sender'),
             record.baseCode,
             record.recipientCode,
             record.recipientUrl,
@@ -928,7 +1028,8 @@
             new Intl.NumberFormat('ja-JP').format(Number(record.amount)) + '円',
             record.purchaseDate,
             record.expirationDate,
-            getIssuanceStatus(record),
+            getIssuanceStatus(record, 'gift'),
+            getIssuanceStatus(record, 'sender'),
             record.recipientCode,
             record.senderCode
           ].forEach(function (value) {
@@ -1320,6 +1421,7 @@
 
       loadSettingsAndHistory();
       loadTestIssuanceHistory();
+      refreshSharedStatuses();
 
       window.addEventListener('storage', function (event) {
         if (!event.key) return;
@@ -1329,6 +1431,15 @@
           renderTestIssuanceHistory();
         }
       });
+      if ('BroadcastChannel' in window) {
+        var giftStatusChannel = new BroadcastChannel('iyashi-gift-status');
+        giftStatusChannel.addEventListener('message', function (event) {
+          if (!event.data || !event.data.code) return;
+          sharedGiftStatusCache[event.data.code] = { usedAt: event.data.usedAt };
+          renderIssuanceHistory();
+          renderTestIssuanceHistory();
+        });
+      }
       window.addEventListener('focus', function () {
         renderIssuanceHistory();
         renderTestIssuanceHistory();
@@ -1340,6 +1451,9 @@
         }
       });
       window.setInterval(function () {
+        mergeSharedRecords(issuanceRecords, false);
+        mergeSharedRecords(testIssuanceRecords, true);
+        refreshSharedStatuses();
         renderIssuanceHistory();
         renderTestIssuanceHistory();
       }, 30000);

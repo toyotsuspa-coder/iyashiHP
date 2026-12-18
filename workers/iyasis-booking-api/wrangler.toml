@@ -8,3 +8,8 @@ LOCATION_ID = "LG53TFRM3KHG9"
 FOOT80_VARIATION_ID = "KNRVRECUKLIACVTRGYYYDC4X"
 SQUARE_API_VERSION = "YOUR_SQUARE_API_VERSION"
 SQUARE_API_BASE_URL = "https://connect.squareup.com"
+
+# 共通発行台帳・使用状態台帳を有効にする場合に追加
+# [[kv_namespaces]]
+# binding = "GIFT_KV"
+# id = "GIFT_KV_NAMESPACE_ID"
