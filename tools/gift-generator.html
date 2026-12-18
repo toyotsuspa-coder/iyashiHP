@@ -288,6 +288,7 @@
         <h2 id="issuanceHistoryHeading">購入者・発行記録</h2>
         <div class="history-actions">
           <button class="button button--secondary button--small" id="exportRecords" type="button">CSVを書き出す</button>
+          <button class="button button--secondary button--small" id="exportAllRecords" type="button">本番・テストを抽出</button>
           <button class="button button--secondary button--small" id="clearPurchaserRecords" type="button">購入者一覧を削除</button>
         </div>
       </div>
@@ -308,13 +309,16 @@
         </table>
       </div>
       <p class="history-empty" id="historyEmpty" hidden>発行記録はありません。</p>
-      <p class="help">一覧はこのブラウザーに保存されます。別端末とは同期されないため、必要に応じてCSVを安全な場所へ保存してください。</p>
+      <p class="help">一覧はこのブラウザーに保存されます。「本番・テストを抽出」で両方の記録をスプレッドシート用CSVに一括書き出せます。別端末とは同期されません。</p>
     </section>
 
     <section class="panel" id="testIssuanceHistoryPanel" aria-labelledby="testIssuanceHistoryHeading" hidden>
       <div class="history-heading">
         <h2 id="testIssuanceHistoryHeading">テスト発行記録</h2>
-        <button class="button button--secondary button--small" id="clearTestRecords" type="button">テスト記録を削除</button>
+        <div class="history-actions">
+          <button class="button button--secondary button--small" id="exportTestRecords" type="button">テストCSVを書き出す</button>
+          <button class="button button--secondary button--small" id="clearTestRecords" type="button">テスト記録を削除</button>
+        </div>
       </div>
       <p class="help" id="testHistoryCount"></p>
       <div class="history-table-wrap">
@@ -369,6 +373,8 @@
       var testHistoryCount = document.getElementById('testHistoryCount');
       var testHistoryBody = document.getElementById('testIssuanceHistoryBody');
       var exportRecordsButton = document.getElementById('exportRecords');
+      var exportAllRecordsButton = document.getElementById('exportAllRecords');
+      var exportTestRecordsButton = document.getElementById('exportTestRecords');
       var clearRecordsButton = document.getElementById('clearPurchaserRecords');
       var clearTestRecordsButton = document.getElementById('clearTestRecords');
       var issuedBases = new Set();
@@ -449,6 +455,7 @@
         historyCount.textContent = issuanceRecords.length + '件（このブラウザーに保存）';
         historyEmpty.hidden = issuanceRecords.length !== 0;
         exportRecordsButton.disabled = issuanceRecords.length === 0;
+        exportAllRecordsButton.disabled = issuanceRecords.length === 0 && testIssuanceRecords.length === 0;
         clearRecordsButton.disabled = issuanceRecords.length === 0;
       }
 
@@ -456,6 +463,8 @@
         renderIssuanceRows(testIssuanceRecords, testHistoryBody);
         testHistoryPanel.hidden = testIssuanceRecords.length === 0;
         testHistoryCount.textContent = testIssuanceRecords.length + '件（テスト用に保存）';
+        exportTestRecordsButton.disabled = testIssuanceRecords.length === 0;
+        exportAllRecordsButton.disabled = issuanceRecords.length === 0 && testIssuanceRecords.length === 0;
         clearTestRecordsButton.disabled = testIssuanceRecords.length === 0;
       }
 
@@ -582,7 +591,13 @@
           showStatus(formStatus, '書き出す発行記録がありません。', true);
           return;
         }
+        downloadIssuanceCsv(issuanceRecords, '本番', 'iyashi-gift-issuance');
+        showStatus(formStatus, '本番の発行記録をスプレッドシート用CSVで書き出しました。', false);
+      }
+
+      function downloadIssuanceCsv(records, mode, filePrefix) {
         var rows = [[
+          '発行区分',
           '購入者名（姓）',
           '購入者名（名）',
           '金額',
@@ -594,8 +609,9 @@
           '送り主コード',
           '送り主様クーポンURL'
         ]];
-        issuanceRecords.forEach(function (record) {
+        records.forEach(function (record) {
           rows.push([
+            mode,
             record.purchaserSurname,
             record.purchaserGivenName,
             record.amount,
@@ -614,12 +630,84 @@
         var blobUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
         var download = document.createElement('a');
         download.href = blobUrl;
-        download.download = 'iyashi-gift-issuance-' + getLocalDateString(new Date()) + '.csv';
+        download.download = filePrefix + '-' + getLocalDateString(new Date()) + '.csv';
         document.body.appendChild(download);
         download.click();
         download.remove();
         window.setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 1000);
-        showStatus(formStatus, '購入者名と発行記録をCSVで書き出しました。安全な場所に保管してください。', false);
+      }
+
+      function exportTestIssuanceRecords() {
+        if (testIssuanceRecords.length === 0) {
+          showStatus(formStatus, '書き出すテスト発行記録がありません。', true);
+          return;
+        }
+        downloadIssuanceCsv(testIssuanceRecords, 'テスト', 'iyashi-gift-test-issuance');
+        showStatus(formStatus, 'テスト発行記録をスプレッドシート用CSVで書き出しました。', false);
+      }
+
+      function exportAllIssuanceRecords() {
+        if (issuanceRecords.length === 0 && testIssuanceRecords.length === 0) {
+          showStatus(formStatus, '書き出す発行記録がありません。', true);
+          return;
+        }
+        var rows = [[
+          '発行区分',
+          '購入者名（姓）',
+          '購入者名（名）',
+          '金額',
+          '購入日',
+          '有効期限',
+          'ベース番号',
+          '受け取り主コード',
+          '受け取り主URL',
+          '送り主コード',
+          '送り主様クーポンURL'
+        ]];
+        var recordRows = [];
+        issuanceRecords.forEach(function (record) {
+          recordRows.push([
+            '本番',
+            record.purchaserSurname,
+            record.purchaserGivenName,
+            record.amount,
+            record.purchaseDate,
+            record.expirationDate,
+            record.baseCode,
+            record.recipientCode,
+            record.recipientUrl,
+            record.senderCode,
+            record.senderCouponUrl
+          ]);
+        });
+        testIssuanceRecords.forEach(function (record) {
+          recordRows.push([
+            'テスト',
+            record.purchaserSurname,
+            record.purchaserGivenName,
+            record.amount,
+            record.purchaseDate,
+            record.expirationDate,
+            record.baseCode,
+            record.recipientCode,
+            record.recipientUrl,
+            record.senderCode,
+            record.senderCouponUrl
+          ]);
+        });
+        rows = rows.concat(recordRows);
+        var csv = '\uFEFF' + rows.map(function (row) {
+          return row.map(csvCell).join(',');
+        }).join('\r\n');
+        var blobUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        var download = document.createElement('a');
+        download.href = blobUrl;
+        download.download = 'iyashi-gift-issuance-all-' + getLocalDateString(new Date()) + '.csv';
+        document.body.appendChild(download);
+        download.click();
+        download.remove();
+        window.setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 1000);
+        showStatus(formStatus, '本番・テストの発行記録をスプレッドシート用CSVで一括書き出しました。「発行区分」で区分できます。', false);
       }
 
       function clearPurchaserRecords() {
@@ -717,6 +805,8 @@
           senderCouponUrl,
           '',
           '■ スペシャル特典',
+          '選べる特典',
+          'お好きなものを1つお選びいただけます',
           '【お会計より500円OFF】 or 【足湯（1,200円相当のオプションメニューをプレゼント）】よりお選びください✨️',
           '■ クーポンコード：' + senderCode,
           '■ 有効期限：' + formatExpirationWithWeekday(expirationDate),
@@ -745,6 +835,8 @@
       }
 
       exportRecordsButton.addEventListener('click', exportIssuanceRecords);
+      exportAllRecordsButton.addEventListener('click', exportAllIssuanceRecords);
+      exportTestRecordsButton.addEventListener('click', exportTestIssuanceRecords);
       clearRecordsButton.addEventListener('click', clearPurchaserRecords);
       clearTestRecordsButton.addEventListener('click', clearTestIssuanceRecords);
 

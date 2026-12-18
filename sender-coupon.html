@@ -52,6 +52,8 @@
     .code { margin: 4px 0 18px; color: var(--navy); font-family: Consolas, monospace; font-size: clamp(1.5rem, 6vw, 2.2rem); font-weight: 700; letter-spacing: .08em; overflow-wrap: anywhere; text-align: center; }
     .expiry { display: block; margin-top: 3px; color: var(--ink); font-size: 1.1rem; text-align: center; }
     .benefits { display: grid; gap: 12px; margin: 26px 0; }
+    .benefits-heading { margin: 0 0 2px; color: #765a2c; font-family: "Yu Mincho", "Hiragino Mincho ProN", serif; font-size: 1.12rem; font-weight: 700; text-align: center; }
+    .benefits-heading small { display: block; margin-top: 2px; color: var(--muted); font-family: "Yu Gothic", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; font-size: .78rem; font-weight: 400; }
     .benefit { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fbf7ed; color: var(--navy); font-weight: 700; text-align: center; }
     .benefit small { display: block; margin-top: 3px; color: var(--muted); font-size: .78rem; font-weight: 400; }
     .how-to { margin: 0; padding: 18px 20px; border-radius: 12px; background: #f5f2eb; color: var(--muted); font-size: .9rem; }
@@ -88,6 +90,7 @@
       <p class="expiry-label">有効期限</p>
       <strong class="expiry" id="senderCouponExpiration">確認中</strong>
       <div class="benefits" aria-label="選べる特典">
+        <p class="benefits-heading">選べる特典<small>お好きなものを1つお選びいただけます</small></p>
         <div class="benefit">お会計より500円OFF</div>
         <div class="benefit">足湯サービス<small>1,200円相当のオプションメニュー</small></div>
       </div>
