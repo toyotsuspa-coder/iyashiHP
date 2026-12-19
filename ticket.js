@@ -214,7 +214,7 @@
 
   ticketCode.textContent = code + (isSample ? '（サンプル）' : '');
   ticketCourse.textContent = amount
-    ? new Intl.NumberFormat('ja-JP').format(amount) + '円分ギフトチケット'
+    ? new Intl.NumberFormat('ja-JP').format(amount) + '円（税込）分ギフトチケット'
     : '金額未指定のギフトチケット';
   ticketExpiration.textContent = expirationDate
     ? formatExpiration(expirationDate)
