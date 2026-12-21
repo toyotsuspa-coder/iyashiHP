@@ -6,88 +6,28 @@
   var requestedCode = params.get('code');
   var isSample = !requestedCode || !requestedCode.trim();
   var code = isSample ? sampleCode : requestedCode.trim();
+  var requestedShortCode = (params.get('shortCode') || '').trim().toUpperCase();
+  var displayCode = /^\d{4}A$/.test(requestedShortCode) ? requestedShortCode : (isSample ? '4827A' : '');
   var amount = parseAmount(params.get('amount'));
   if (isSample && params.get('amount') === null) amount = 9000;
   var expirationValue = params.get('exp');
   var expirationDate = parseDate(expirationValue);
   var expirationWasSpecified = expirationValue !== null && expirationValue !== '';
-  var storageKey = 'iyashi_gift_used_' + code;
-  var usedRecord = null;
-  var storageError = false;
-  var sharedStatusSyncPending = false;
   var squareBookingUrl = 'https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services/NNRXAP4BYMJNEOGXGNNG35J4';
 
   var ticket = document.querySelector('.gift-ticket');
   var ticketOverlay = document.getElementById('ticketOverlay');
   var ticketCode = document.getElementById('ticketCode');
+  var confirmationNumber = document.getElementById('ticketConfirmationNumber');
   var ticketCourse = document.getElementById('ticketCourse');
   var ticketExpiration = document.getElementById('ticketExpiration');
   var sampleNotice = document.getElementById('ticketSampleNotice');
-  var usedStatus = document.getElementById('ticketUsedStatus');
   var confirmation = document.getElementById('expirationConfirmed');
   var bookingLink = document.getElementById('ticketLineLink');
   var ticketMessage = document.getElementById('ticketMessage');
   var copyButton = document.getElementById('copyTicketMessage');
   var copyStatus = document.getElementById('copyStatus');
-  var useButton = document.getElementById('markTicketUsed');
   var ticketState = document.getElementById('ticketState');
-  var useDialog = document.getElementById('ticketUseDialog');
-  var useWarningStep = document.getElementById('ticketUseWarningStep');
-  var useConfirmStep = document.getElementById('ticketUseConfirmStep');
-  var continueUseButton = document.getElementById('continueTicketUse');
-  var confirmUseButton = document.getElementById('confirmTicketUse');
-  var GIFT_API_BASE = (window.IYASHI_GIFT_API_BASE || '').replace(/\/$/, '');
-  var statusChannel = null;
-  if ('BroadcastChannel' in window) {
-    statusChannel = new BroadcastChannel('iyashi-gift-status');
-  }
-
-  function refreshSharedUsedStatus() {
-    if (!GIFT_API_BASE || isSample) return;
-    fetch(GIFT_API_BASE + '/api/gift/status?type=gift&codes=' + encodeURIComponent(code))
-      .then(function (response) {
-        if (!response.ok) throw new Error('status');
-        return response.json();
-      })
-      .then(function (data) {
-        var shared = data && data.statuses && data.statuses[code];
-        if (shared && shared.usedAt) {
-          usedRecord = shared;
-          try {
-            window.localStorage.setItem(storageKey, JSON.stringify(shared));
-          } catch (_) {}
-          renderState();
-        } else if (usedRecord && !sharedStatusSyncPending) {
-          sharedStatusSyncPending = true;
-          broadcastUsedStatus('gift', usedRecord.usedAt).then(function () {
-            sharedStatusSyncPending = false;
-          });
-        }
-      })
-      .catch(function () {});
-  }
-
-  function broadcastUsedStatus(type, usedAt) {
-    if (statusChannel) {
-      statusChannel.postMessage({ code: code, type: type, usedAt: usedAt });
-    }
-
-    if (!GIFT_API_BASE) {
-      ticketState.textContent = '使用済みにしましたが、端末間の共有は未設定です。この端末の状態のみ保存されています。';
-      return Promise.resolve(false);
-    }
-    return fetch(GIFT_API_BASE + '/api/gift/status', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: code, type: type, usedAt: usedAt })
-    }).then(function (response) {
-      if (!response.ok) throw new Error('status');
-      return true;
-    }).catch(function () {
-      ticketState.textContent = '使用済みにしましたが、共有台帳へ同期できませんでした。この端末の状態のみ保存されています。';
-      return false;
-    });
-  }
 
   function parseAmount(value) {
     if (!value || !/^\d+$/.test(value)) return null;
@@ -134,43 +74,12 @@
     return Boolean(expirationDate && getTodayInJapan() > expirationDate);
   }
 
-  function formatUsageDate(value) {
-    return new Intl.DateTimeFormat('ja-JP', {
-      timeZone: 'Asia/Tokyo',
-      year: 'numeric',
-      month: 'numeric',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23'
-    }).format(new Date(value));
-  }
-
-  function readUsedRecord() {
-    if (isSample) return null;
-    try {
-      var stored = window.localStorage.getItem(storageKey);
-      if (!stored) return null;
-      var record = JSON.parse(stored);
-      if (!record || typeof record.usedAt !== 'string' || !Number.isFinite(Date.parse(record.usedAt))) {
-        storageError = true;
-        return null;
-      }
-      return record;
-    } catch (error) {
-      storageError = true;
-      return null;
-    }
-  }
-
   function getBlockedReason() {
-    if (isSample) return '表示サンプルのため、予約・コピー・使用済み操作はできません。';
-    if (!amount) return 'ギフト券の金額を確認できないため、操作できません。';
+    if (isSample) return '表示サンプルのため、予約・コピーはできません。';
+    if (!/^V\d+-[A-Z0-9-]+A$/.test(code) || !amount) return 'ギフト券の内容を確認できないため、操作できません。';
     if (!expirationWasSpecified) return '有効期限を確認できないため、公式LINEから店舗へお問い合わせください。';
     if (!expirationDate) return '有効期限の形式を確認できないため、公式LINEから店舗へお問い合わせください。';
-    if (isExpired()) return '有効期限切れのため、このチケットでは予約・コピー・使用済み操作を行えません。';
-    if (storageError) return 'この端末の使用済み状態を確認できないため、操作できません。公式LINEから店舗へお問い合わせください。';
-    if (usedRecord) return 'このチケットは使用済みです。';
+    if (isExpired()) return '有効期限切れのため、このチケットでは予約・コピーを行えません。';
     return '';
   }
 
@@ -195,14 +104,6 @@
 
     ticketMessage.disabled = !available;
     copyButton.disabled = !available;
-    useButton.disabled = !available;
-    useButton.textContent = usedRecord ? '使用済みです' : 'このチケットを使用済みにする';
-
-    usedStatus.hidden = !usedRecord;
-    if (usedRecord) {
-      usedStatus.textContent = '使用済み（' + formatUsageDate(usedRecord.usedAt) + '）';
-    }
-
     if (blockedReason) {
       ticketState.textContent = blockedReason;
     } else if (confirmation.checked) {
@@ -213,19 +114,19 @@
   }
 
   ticketCode.textContent = code + (isSample ? '（サンプル）' : '');
+  confirmationNumber.textContent = displayCode
+    ? displayCode + (isSample ? '（サンプル）' : '')
+    : '別途お知らせしたギフトコードをご確認ください';
   ticketCourse.textContent = amount
-    ? new Intl.NumberFormat('ja-JP').format(amount) + '円（税込）分ギフトチケット'
-    : '金額未指定のギフトチケット';
+    ? new Intl.NumberFormat('ja-JP').format(amount) + '円（税込）分ギフト券'
+    : '金額未指定のギフト券';
   ticketExpiration.textContent = expirationDate
     ? formatExpiration(expirationDate)
     : 'ご購入日より2か月間';
   sampleNotice.hidden = !isSample;
-  ticketMessage.value = '【ギフト＋' + code + '】\n希望コース：（お決まりの場合）\n当日相談OK';
+  ticketMessage.value = '【ギフトコード：' + (displayCode || code) + '】\n希望コース：（お決まりの場合）\n当日相談OK';
 
-  usedRecord = readUsedRecord();
   renderState();
-  refreshSharedUsedStatus();
-  window.setInterval(refreshSharedUsedStatus, 10000);
 
   confirmation.addEventListener('change', renderState);
 
@@ -257,85 +158,6 @@
       copyStatus.textContent = '自動コピーできません。選択した文例をコピーしてください。';
     });
   });
-
-  useButton.addEventListener('click', function () {
-    if (getBlockedReason()) {
-      renderState();
-      return;
-    }
-    if (typeof useDialog.showModal !== 'function') {
-      ticketState.textContent = '確認画面を表示できないため、使用済み操作を行えません。別のブラウザーでお試しください。';
-      return;
-    }
-    useWarningStep.hidden = false;
-    useConfirmStep.hidden = true;
-    useDialog.showModal();
-  });
-
-  document.getElementById('cancelTicketUse').addEventListener('click', function () {
-    useDialog.close();
-  });
-
-  continueUseButton.addEventListener('click', function () {
-    if (getBlockedReason()) {
-      useDialog.close();
-      renderState();
-      return;
-    }
-    useWarningStep.hidden = true;
-    useConfirmStep.hidden = false;
-    confirmUseButton.focus();
-  });
-
-  document.getElementById('cancelTicketUseConfirm').addEventListener('click', function () {
-    useWarningStep.hidden = false;
-    useConfirmStep.hidden = true;
-    continueUseButton.focus();
-  });
-
-  confirmUseButton.addEventListener('click', function () {
-    if (getBlockedReason()) {
-      useDialog.close();
-      renderState();
-      return;
-    }
-    try {
-      var stored = window.localStorage.getItem(storageKey);
-      if (stored) {
-        usedRecord = readUsedRecord();
-        useDialog.close();
-        renderState();
-        return;
-      }
-      usedRecord = { usedAt: new Date().toISOString() };
-      window.localStorage.setItem(storageKey, JSON.stringify(usedRecord));
-    } catch (error) {
-      usedRecord = null;
-      storageError = true;
-      useDialog.close();
-      renderState();
-      return;
-    }
-    useDialog.close();
-    renderState();
-    broadcastUsedStatus('gift', usedRecord.usedAt);
-  });
-
-  window.addEventListener('storage', function (event) {
-    if (event.key !== storageKey) return;
-    storageError = false;
-    usedRecord = readUsedRecord();
-    if (usedRecord && useDialog.open) useDialog.close();
-    renderState();
-  });
-
-  if (statusChannel) {
-    statusChannel.addEventListener('message', function (event) {
-      if (!event.data || event.data.code !== code || event.data.type !== 'gift') return;
-      usedRecord = { usedAt: event.data.usedAt };
-      renderState();
-    });
-  }
 
   if (expirationDate) {
     var now = new Date();

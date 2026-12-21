@@ -66,7 +66,7 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .code-copy:disabled, .use-button:disabled { opacity: .55; cursor: not-allowed; }
+    .code-copy:disabled { opacity: .55; cursor: not-allowed; }
     .expiry { display: block; margin-top: 3px; color: var(--ink); font-size: 1.1rem; text-align: center; }
     .benefits { display: grid; gap: 12px; margin: 26px 0; }
     .benefits-heading { margin: 0 0 2px; color: #765a2c; font-family: "Yu Mincho", "Hiragino Mincho ProN", serif; font-size: 1.12rem; font-weight: 700; text-align: center; }
@@ -90,35 +90,6 @@
       text-decoration: none;
     }
     .booking-link:hover { background: var(--navy-deep); }
-    .use-button {
-      width: 100%;
-      min-height: 52px;
-      margin-top: 12px;
-      padding: 11px 18px;
-      border: 1px solid #9c3d30;
-      border-radius: 999px;
-      background: var(--paper);
-      color: #9c3d30;
-      font: inherit;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .used-status { margin: 18px 0 0; color: #85602f; font-weight: 700; text-align: center; }
-    .use-dialog {
-      width: min(440px, calc(100% - 32px));
-      padding: 26px;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: var(--paper);
-      color: var(--ink);
-      box-shadow: 0 20px 60px rgba(20,27,46,.3);
-    }
-    .use-dialog::backdrop { background: rgba(20,27,46,.72); }
-    .use-dialog h2 { margin: 0 0 14px; color: #526444; font-size: 1.25rem; text-align: center; }
-    .use-dialog p { margin: 0; }
-    .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
-    .dialog-actions button { min-width: 112px; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--navy); font: inherit; font-weight: 700; cursor: pointer; }
-    .dialog-actions .confirm-button { border-color: var(--navy); background: var(--navy); color: var(--paper); }
     .status-message { min-height: 1.6em; margin: 14px 0 0; color: var(--muted); font-size: .88rem; text-align: center; }
     .fine-print { margin: 16px 0 0; color: rgba(255,253,249,.7); font-size: .78rem; text-align: center; }
     [hidden] { display: none !important; }
@@ -128,12 +99,12 @@
   <main class="coupon">
     <p class="brand">ドライヘッドスパ専門店 癒sis｜吹田・豊津</p>
     <section class="card" aria-labelledby="couponHeading">
-      <h1 id="couponHeading">ギフト購入のお礼特典</h1>
+      <h1 id="couponHeading">贈り主様お礼クーポン</h1>
       <p class="intro">ギフトチケットをご購入いただいた送り主様へ、次回ご来店時に使える特典をご用意しました。</p>
       <p class="status-badge" id="couponBadge">確認中</p>
-      <p class="code-label">送り主様クーポンコード</p>
+      <p class="code-label">購入者のお礼クーポンコード</p>
       <p class="code" id="senderCouponCode">確認中</p>
-      <button class="code-copy" id="copySenderCouponCode" type="button" disabled>クーポンコードをコピー</button>
+      <button class="code-copy" id="copySenderCouponCode" type="button" disabled>お礼クーポンコードをコピー</button>
       <p class="status-message" id="copyStatus" role="status" aria-live="polite"></p>
       <p class="expiry-label">有効期限</p>
       <strong class="expiry" id="senderCouponExpiration">確認中</strong>
@@ -142,39 +113,20 @@
         <div class="benefit">お会計より500円OFF</div>
         <div class="benefit">足湯サービス<small>1,200円相当のオプションメニュー</small></div>
       </div>
-      <p class="how-to"><strong>ご利用方法</strong><br>ご予約時の「予約に関するメモ」にクーポンコードをご記入ください。<br>次回ご来店時にこの画面をスタッフへご提示ください。ご予約時にクーポンコードとご希望の特典をお知らせいただくとスムーズです。どのコースでもご利用いただけます。</p>
+      <p class="how-to"><strong>ご利用方法</strong><br>ご予約時の「予約に関するメモ」にお礼クーポンコードをご記入ください。<br>次回ご来店時にこの画面をスタッフへご提示ください。ご予約時にお礼クーポンコードとご希望の特典をお知らせいただくとスムーズです。どのコースでもご利用いただけます。</p>
       <a class="booking-link" id="senderCouponBookingLink" href="https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services" target="_blank" rel="noopener noreferrer">日程を予約する</a>
-      <button class="use-button" id="markSenderCouponUsed" type="button" disabled>このクーポンを使用する</button>
-      <p class="used-status" id="senderCouponUsedStatus" hidden></p>
       <p class="status-message" id="couponStatus" role="status" aria-live="polite"></p>
     </section>
     <p class="fine-print">クーポンは1回限りです。ご利用時はスタッフがコードを確認します。</p>
   </main>
-  <dialog class="use-dialog" id="senderCouponUseDialog" aria-labelledby="senderCouponUseDialogHeading">
-    <div id="senderCouponUseWarningStep">
-      <h2 id="senderCouponUseDialogHeading">【ご確認ください】</h2>
-      <p>必ず当日ご来店の際にスタッフの前で行ってください。一度使用済みにすると無効になります。</p>
-      <div class="dialog-actions">
-        <button id="cancelSenderCouponUse" type="button">キャンセル</button>
-        <button class="confirm-button" id="continueSenderCouponUse" type="button">OK</button>
-      </div>
-    </div>
-    <div id="senderCouponUseConfirmStep" hidden>
-      <h2>最終確認</h2>
-      <p>このクーポンを使用済みにしますか？この操作は取り消せません。</p>
-      <div class="dialog-actions">
-        <button id="cancelSenderCouponUseConfirm" type="button">戻る</button>
-        <button class="confirm-button" id="confirmSenderCouponUse" type="button">使用済みにする</button>
-      </div>
-    </div>
-  </dialog>
-  <script src="gift-api-config.js?v=20261219-status-sync"></script>
   <script>
     (function () {
       'use strict';
 
       var params = new URLSearchParams(window.location.search);
       var code = (params.get('code') || '').trim().toUpperCase();
+      var requestedShortCode = (params.get('shortCode') || '').trim().toUpperCase();
+      var displayCode = /^\d{4}B$/.test(requestedShortCode) ? requestedShortCode : code;
       var expirationValue = params.get('exp') || '';
       var badge = document.getElementById('couponBadge');
       var codeElement = document.getElementById('senderCouponCode');
@@ -183,72 +135,10 @@
       var bookingLink = document.getElementById('senderCouponBookingLink');
       var copyCodeButton = document.getElementById('copySenderCouponCode');
       var copyStatus = document.getElementById('copyStatus');
-      var useButton = document.getElementById('markSenderCouponUsed');
-      var usedStatus = document.getElementById('senderCouponUsedStatus');
-      var useDialog = document.getElementById('senderCouponUseDialog');
-      var useWarningStep = document.getElementById('senderCouponUseWarningStep');
-      var useConfirmStep = document.getElementById('senderCouponUseConfirmStep');
-      var continueUseButton = document.getElementById('continueSenderCouponUse');
-      var confirmUseButton = document.getElementById('confirmSenderCouponUse');
       var SQUARE_BOOKING_URL = 'https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services';
-      var storageKey = code ? 'iyashi_sender_coupon_used_' + code : '';
-      var usedRecord = null;
-      var storageError = false;
-      var sharedStatusSyncPending = false;
-      var GIFT_API_BASE = (window.IYASHI_GIFT_API_BASE || '').replace(/\/$/, '');
-      var statusChannel = null;
-      if ('BroadcastChannel' in window) {
-        statusChannel = new BroadcastChannel('iyashi-gift-status');
-      }
-
-      function refreshSharedUsedStatus() {
-        if (!GIFT_API_BASE || !storageKey) return;
-        fetch(GIFT_API_BASE + '/api/gift/status?type=sender&codes=' + encodeURIComponent(code))
-          .then(function (response) {
-            if (!response.ok) throw new Error('status');
-            return response.json();
-          })
-          .then(function (data) {
-            var shared = data && data.statuses && data.statuses[code];
-            if (shared && shared.usedAt) {
-              usedRecord = shared;
-              try {
-                window.localStorage.setItem(storageKey, JSON.stringify(shared));
-              } catch (error) {}
-              renderUsedState();
-            } else if (usedRecord && !sharedStatusSyncPending) {
-              sharedStatusSyncPending = true;
-              broadcastUsedStatus('sender', usedRecord.usedAt).then(function () {
-                sharedStatusSyncPending = false;
-              });
-            }
-          })
-          .catch(function () {});
-      }
-
-      function broadcastUsedStatus(type, usedAt) {
-        if (statusChannel) {
-          statusChannel.postMessage({ code: code, type: type, usedAt: usedAt });
-        }
-
-        if (!GIFT_API_BASE) {
-          status.textContent = '使用済みにしましたが、端末間の共有は未設定です。この端末の状態のみ保存されています。';
-          return Promise.resolve(false);
-        }
-        return fetch(GIFT_API_BASE + '/api/gift/status', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: code, type: type, usedAt: usedAt })
-        }).then(function (response) {
-          if (!response.ok) throw new Error('status');
-          return true;
-        }).catch(function () {
-          status.textContent = '使用済みにしましたが、共有台帳へ同期できませんでした。この端末の状態のみ保存されています。';
-          return false;
-        });
-      }
 
       bookingLink.href = SQUARE_BOOKING_URL;
+      var expirationDate;
 
       function parseDate(value) {
         var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -278,181 +168,67 @@
         return Number(parts[0]) + '年' + Number(parts[1]) + '月' + Number(parts[2]) + '日まで';
       }
 
-      function formatUsageDate(value) {
-        return new Intl.DateTimeFormat('ja-JP', {
-          timeZone: 'Asia/Tokyo',
-          year: 'numeric',
-          month: 'numeric',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hourCycle: 'h23'
-        }).format(new Date(value));
-      }
-
-      function readUsedRecord() {
-        if (!storageKey) return null;
-        try {
-          var stored = window.localStorage.getItem(storageKey);
-          if (!stored) return null;
-          var record = JSON.parse(stored);
-          if (!record || typeof record.usedAt !== 'string' || !Number.isFinite(Date.parse(record.usedAt))) {
-            storageError = true;
-            return null;
-          }
-          return record;
-        } catch (error) {
-          storageError = true;
-          return null;
-        }
-      }
-
-      function getBlockedReason() {
-        if (!/^V\d+-[A-Z0-9-]+B$/.test(code) || !expirationDate) return 'クーポンの内容を確認できません。';
-        if (todayInJapan() > expirationDate) return '有効期限切れです。';
-        if (storageError) return 'この端末の使用済み状態を確認できないため、操作できません。公式LINEへお問い合わせください。';
-        if (usedRecord) return 'このクーポンは使用済みです。';
-        return '';
-      }
-
-      function renderUsedState() {
-        var blockedReason = getBlockedReason();
-        var available = !blockedReason;
-        copyCodeButton.disabled = !code || !/^V\d+-[A-Z0-9-]+B$/.test(code);
-        useButton.disabled = !available;
-        useButton.textContent = usedRecord ? '使用済みです' : 'このクーポンを使用する';
-        usedStatus.hidden = !usedRecord;
-        if (usedRecord) {
-          usedStatus.textContent = '使用済み（' + formatUsageDate(usedRecord.usedAt) + '）';
-        }
-        if (blockedReason) {
-          if (usedRecord) status.textContent = 'このクーポンは使用済みです。';
-          if (storageError) status.textContent = blockedReason;
-        }
-      }
-
-      codeElement.textContent = code || 'クーポンコード未指定';
-      var expirationDate = parseDate(expirationValue);
+      codeElement.textContent = displayCode || 'お礼クーポンコード未指定';
+      expirationDate = parseDate(expirationValue);
       expirationElement.textContent = expirationDate ? formatDate(expirationDate) : '有効期限を確認できません';
-      usedRecord = readUsedRecord();
-      refreshSharedUsedStatus();
 
       if (!/^V\d+-[A-Z0-9-]+B$/.test(code) || !expirationDate) {
         badge.textContent = '内容を確認できません';
         badge.classList.add('is-invalid');
         status.textContent = 'LINEで受け取った送り主様専用URLを開いてください。不明な場合は公式LINEへお問い合わせください。';
         copyCodeButton.disabled = true;
-        useButton.disabled = true;
+        bookingLink.removeAttribute('href');
+        bookingLink.setAttribute('aria-disabled', 'true');
+        bookingLink.tabIndex = -1;
         return;
       }
 
-      if (todayInJapan() > expirationDate) {
-        badge.textContent = '有効期限切れ';
-        badge.classList.add('is-expired');
-        status.textContent = '有効期限が切れています。ご不明な点は公式LINEへお問い合わせください。';
-        copyCodeButton.disabled = false;
-        useButton.disabled = true;
-        renderUsedState();
-        return;
+      function renderExpirationState() {
+        var expired = todayInJapan() > expirationDate;
+        badge.textContent = expired ? '有効期限切れ' : '有効';
+        badge.classList.toggle('is-expired', expired);
+        status.textContent = expired
+          ? '有効期限が切れています。ご不明な点は公式LINEへお問い合わせください。'
+          : '有効期限内です。ご来店時にスタッフへこの画面をご提示ください。';
+        copyCodeButton.disabled = expired;
+        if (expired) {
+          bookingLink.removeAttribute('href');
+          bookingLink.setAttribute('aria-disabled', 'true');
+          bookingLink.tabIndex = -1;
+        } else {
+          bookingLink.href = SQUARE_BOOKING_URL;
+          bookingLink.removeAttribute('aria-disabled');
+          bookingLink.tabIndex = 0;
+        }
       }
 
-      badge.textContent = '有効';
-      status.textContent = '有効期限内です。ご来店時にスタッフへこの画面をご提示ください。';
+      renderExpirationState();
+      var japanDateParts = todayInJapan().split('-').map(Number);
+      var nextJapanMidnight = Date.UTC(japanDateParts[0], japanDateParts[1] - 1, japanDateParts[2] + 1) - 9 * 60 * 60 * 1000;
+      window.setTimeout(function refreshAtMidnight() {
+        renderExpirationState();
+        window.setTimeout(refreshAtMidnight, 24 * 60 * 60 * 1000);
+      }, Math.max(1000, nextJapanMidnight - Date.now() + 50));
 
       copyCodeButton.addEventListener('click', function () {
-        if (!code) return;
+        if (!displayCode || todayInJapan() > expirationDate) return;
         if (!navigator.clipboard || !navigator.clipboard.writeText) {
           copyStatus.textContent = '自動コピーに対応していません。表示されたコードをコピーしてください。';
           return;
         }
-        navigator.clipboard.writeText(code).then(function () {
-          copyStatus.textContent = 'クーポンコードをコピーしました。';
+        navigator.clipboard.writeText(displayCode).then(function () {
+          copyStatus.textContent = 'お礼クーポンコードをコピーしました。';
         }, function () {
           copyStatus.textContent = '自動コピーできません。表示されたコードをコピーしてください。';
         });
       });
 
-      useButton.addEventListener('click', function () {
-        if (getBlockedReason()) {
-          renderUsedState();
-          return;
+      bookingLink.addEventListener('click', function (event) {
+        if (todayInJapan() > expirationDate) {
+          event.preventDefault();
+          renderExpirationState();
         }
-        if (typeof useDialog.showModal !== 'function') {
-          status.textContent = '確認画面を表示できないため、使用済み操作を行えません。別のブラウザーでお試しください。';
-          return;
-        }
-        useWarningStep.hidden = false;
-        useConfirmStep.hidden = true;
-        useDialog.showModal();
       });
-
-      document.getElementById('cancelSenderCouponUse').addEventListener('click', function () {
-        useDialog.close();
-      });
-
-      continueUseButton.addEventListener('click', function () {
-        if (getBlockedReason()) {
-          useDialog.close();
-          renderUsedState();
-          return;
-        }
-        useWarningStep.hidden = true;
-        useConfirmStep.hidden = false;
-        confirmUseButton.focus();
-      });
-
-      document.getElementById('cancelSenderCouponUseConfirm').addEventListener('click', function () {
-        useWarningStep.hidden = false;
-        useConfirmStep.hidden = true;
-        continueUseButton.focus();
-      });
-
-      confirmUseButton.addEventListener('click', function () {
-        if (getBlockedReason()) {
-          useDialog.close();
-          renderUsedState();
-          return;
-        }
-        try {
-          var stored = window.localStorage.getItem(storageKey);
-          if (stored) {
-            usedRecord = readUsedRecord();
-            useDialog.close();
-            renderUsedState();
-            return;
-          }
-          usedRecord = { usedAt: new Date().toISOString() };
-          window.localStorage.setItem(storageKey, JSON.stringify(usedRecord));
-        } catch (error) {
-          usedRecord = null;
-          storageError = true;
-          useDialog.close();
-          renderUsedState();
-          return;
-        }
-        useDialog.close();
-        renderUsedState();
-        broadcastUsedStatus('sender', usedRecord.usedAt);
-      });
-
-      window.addEventListener('storage', function (event) {
-        if (event.key !== storageKey) return;
-        storageError = false;
-        usedRecord = readUsedRecord();
-        if (usedRecord && useDialog.open) useDialog.close();
-        renderUsedState();
-      });
-
-      if (statusChannel) {
-        statusChannel.addEventListener('message', function (event) {
-          if (!event.data || event.data.code !== code || event.data.type !== 'sender') return;
-          usedRecord = { usedAt: event.data.usedAt };
-          renderUsedState();
-        });
-      }
-
-      window.setInterval(refreshSharedUsedStatus, 10000);
-      renderUsedState();
     })();
   </script>
 </body>

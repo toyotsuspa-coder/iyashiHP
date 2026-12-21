@@ -173,13 +173,13 @@
     <header class="header">
       <p class="eyebrow">STAFF ONLY · 癒sis 吹田・豊津</p>
       <h1>ギフトチケット発行</h1>
-      <p class="lead">購入ごとに新しいコードを発行し、受け手用URL・送り主様用特典コード・LINE返信文をまとめて作成します。</p>
+      <p class="lead">購入内容を入力すると、受け手用ギフトURL・贈り主様用クーポンURLと、短いコードを発行します。</p>
       <button class="button button--secondary history-open-button" id="openHistoryDialog" type="button">発行履歴</button>
     </header>
 
     <details class="staff-warning">
       <summary>スタッフ専用｜URL共有禁止（注意事項）</summary>
-      <p>ログイン制限はありません。購入記録はこのブラウザーに保存されます。CSVは安全に保管してください。</p>
+      <p>ログイン制限はありません。発行履歴と重複チェックはこのブラウザー内で行い、別の端末とは共有しません。CSVは安全に保管してください。</p>
     </details>
 
     <section class="panel guide-panel" aria-labelledby="guideHeading">
@@ -187,8 +187,8 @@
       <p class="guide-lead">お支払い情報を確認して、1件ずつ発行してください。</p>
       <ol class="guide-steps">
         <li><strong>購入情報を入力</strong>：券種、購入日、購入者名（姓・名）を入力します。有効期限は購入日の2か月後に自動設定されます。</li>
-        <li><strong>発行番号を確認</strong>：購入日・ランダム文字列・同日連番（01、02…）を自動設定します。発行後は次の番号に自動更新されます。</li>
-        <li><strong>コードと文面を発行</strong>：「コードとLINE文面を発行」を押すと、受け取り主用（A）・送り主様用（B）のコード、各専用URL、2種類のLINE文面が表示されます。必要な「コピー」ボタンを押してお使いください。</li>
+        <li><strong>発行番号を確認</strong>：購入日・ランダム文字列・同日連番（01、02…）と4桁の番号を自動設定します。</li>
+        <li><strong>URLと文面を発行</strong>：「コードとLINE文面を発行」を押すと、受け手用（A）・贈り主様用（B）の専用URLと、末尾がA/Bの5文字コード、LINE文面が表示されます。</li>
         <li><strong>購入者一覧を確認</strong>：発行後、ページ下部の「購入者・発行記録」に名前とコードが保存されます。「CSVを書き出す」で手元に保存できます。</li>
       </ol>
     </section>
@@ -240,19 +240,19 @@
         <div class="field field--wide">
           <label for="baseUrl">ギフトチケットURL（A）</label>
           <input id="baseUrl" name="baseUrl" type="url" value="https://toyotsuspa-coder.github.io/iyashiHP/ticket.html" readonly>
-          <p class="help">発行時にAコードと有効期限を付けた専用URLを作成します。</p>
+          <p class="help">短いコードと有効期限を付けた専用URLを作成します。</p>
         </div>
 
         <div class="field field--wide">
           <label for="senderCouponBaseUrl">送り主様サンキュークーポンURL（B）</label>
           <input id="senderCouponBaseUrl" name="senderCouponBaseUrl" type="url" value="https://toyotsuspa-coder.github.io/iyashiHP/sender-coupon.html" readonly>
-          <p class="help">発行時にBコードと有効期限を付けた専用URLを作成します。</p>
+          <p class="help">短いコードと有効期限を付けた専用URLを作成します。</p>
         </div>
 
         <div class="field field--wide">
           <label for="baseCode">発行番号（自動生成）</label>
           <input id="baseCode" name="baseCode" type="text" maxlength="28" autocomplete="off" spellcheck="false" aria-describedby="baseCodeHelp" readonly required>
-          <p class="help" id="baseCodeHelp">購入日8桁-ランダム8文字-同日連番（01〜）。発行コードの末尾にA（受け手用）／B（送り主様用）が付きます。</p>
+          <p class="help" id="baseCodeHelp">購入日8桁-ランダム8文字-同日連番（01〜）。購入者向けコードは4桁＋A（受け手用）／B（贈り主様用）です。</p>
         </div>
       </div>
     </form>
@@ -265,7 +265,7 @@
         <input id="purchaserNameOutput" type="text" readonly>
       </div>
       <div class="output-item">
-        <label for="recipientCode">受け手用コード</label>
+        <label for="recipientCode">ギフトコード（受け取り主・A）</label>
         <div class="output-row">
           <input id="recipientCode" type="text" readonly>
           <button class="button button--secondary copy-button" type="button" data-copy-target="recipientCode">コードをコピー</button>
@@ -279,7 +279,7 @@
         </div>
       </div>
       <div class="output-item">
-        <label for="senderCode">送り主様用特典コード</label>
+        <label for="senderCode">お礼クーポンコード（購入者・B）</label>
         <div class="output-row">
           <input id="senderCode" type="text" readonly>
           <button class="button button--secondary copy-button" type="button" data-copy-target="senderCode">特典コードをコピー</button>
@@ -322,6 +322,7 @@
         </div>
       </div>
       <p class="help" id="historyCount"></p>
+      <div class="field"><label for="historySearch">短いコードで検索</label><input id="historySearch" type="search" placeholder="例：4827A"></div>
       <div class="history-table-wrap">
         <table class="history-table">
           <thead>
@@ -331,8 +332,8 @@
               <th scope="col">金額</th>
               <th scope="col">購入日</th>
               <th scope="col">有効期限</th>
-              <th scope="col">受け取り主コード</th>
-              <th scope="col">送り主コード</th>
+              <th scope="col">ギフトコード（受け取り主・A）</th>
+              <th scope="col">お礼クーポンコード（購入者・B）</th>
               <th scope="col">ギフトチケットURL（A）</th>
               <th scope="col">送り主様クーポンURL（B）</th>
             </tr>
@@ -340,7 +341,7 @@
           <tbody id="issuanceHistoryBody"></tbody>
         </table>
       </div>
-      <p class="history-empty" id="historyEmpty" hidden>発行記録はありません。</p>
+      <p class="history-empty" id="historyEmpty" hidden>該当する発行記録はありません。</p>
       <p class="help">一覧はこのブラウザーに保存されます。「本番・テストを抽出」で両方の記録をスプレッドシート用CSVに一括書き出せます。別端末とは同期されません。</p>
     </section>
 
@@ -354,6 +355,7 @@
         </div>
       </div>
       <p class="help" id="testHistoryCount"></p>
+      <div class="field"><label for="testHistorySearch">短いコードで検索</label><input id="testHistorySearch" type="search" placeholder="例：4827B"></div>
       <div class="history-table-wrap">
         <table class="history-table">
           <thead>
@@ -363,8 +365,8 @@
               <th scope="col">金額</th>
               <th scope="col">購入日</th>
               <th scope="col">有効期限</th>
-              <th scope="col">受け取り主コード</th>
-              <th scope="col">送り主コード</th>
+              <th scope="col">ギフトコード（受け取り主・A）</th>
+              <th scope="col">お礼クーポンコード（購入者・B）</th>
               <th scope="col">ギフトチケットURL（A）</th>
               <th scope="col">送り主様クーポンURL（B）</th>
             </tr>
@@ -386,6 +388,7 @@
           <button class="history-tab" id="historyTabTest" type="button" role="tab" aria-selected="false">テスト</button>
         </div>
         <p class="help" id="historyDialogCount"></p>
+        <div class="field"><label for="historyDialogSearch">短いコードで検索</label><input id="historyDialogSearch" type="search" placeholder="例：4827A"></div>
         <div class="history-table-wrap">
           <table class="history-table">
             <thead>
@@ -394,8 +397,8 @@
                 <th scope="col">金額</th>
                 <th scope="col">購入日</th>
                 <th scope="col">有効期限</th>
-                <th scope="col">受け取り主コード</th>
-                <th scope="col">送り主コード</th>
+                <th scope="col">ギフトコード（受け取り主・A）</th>
+                <th scope="col">お礼クーポンコード（購入者・B）</th>
                 <th scope="col">ギフトチケットURL（A）</th>
                 <th scope="col">送り主様クーポンURL（B）</th>
               </tr>
@@ -403,26 +406,25 @@
             <tbody id="historyDialogBody"></tbody>
           </table>
         </div>
-        <p class="history-empty" id="historyDialogEmpty" hidden>発行記録はありません。</p>
+        <p class="history-empty" id="historyDialogEmpty" hidden>該当する発行記録はありません。</p>
         <div class="history-dialog-actions">
           <button class="button button--secondary button--small" id="historyDialogExportAll" type="button">本番・テストを抽出（CSV）</button>
         </div>
       </div>
     </dialog>
 
-    <p class="footer-note">発行コードは券種・購入者ごとに新しく発行してください。重複チェックはこのブラウザー内だけなので、店舗の発行台帳でも管理してください。</p>
+    <p class="footer-note">コードはこのブラウザーの発行履歴で重複チェックし、発行後はCSVを保管してください。</p>
   </main>
 
-  <script src="../gift-api-config.js?v=20261219-status-sync"></script>
   <script>
     (function () {
       'use strict';
 
       var TICKET_BASE_URL = 'https://toyotsuspa-coder.github.io/iyashiHP/ticket.html';
       var SENDER_COUPON_BASE_URL = 'https://toyotsuspa-coder.github.io/iyashiHP/sender-coupon.html';
-      var GIFT_API_BASE = (window.IYASHI_GIFT_API_BASE || '').replace(/\/$/, '');
       var ISSUED_BASES_KEY = 'iyashi_gift_generator_issued_bases';
       var TEST_ISSUED_BASES_KEY = 'iyashi_gift_generator_test_issued_bases';
+      var CONFIRMATION_NUMBERS_KEY = 'iyashi_gift_confirmation_numbers';
       var SQUARE_BOOKING_URL = 'https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services';
       var RANDOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       var form = document.getElementById('giftGeneratorForm');
@@ -442,9 +444,11 @@
       var historyCount = document.getElementById('historyCount');
       var historyBody = document.getElementById('issuanceHistoryBody');
       var historyEmpty = document.getElementById('historyEmpty');
+      var historySearch = document.getElementById('historySearch');
       var testHistoryPanel = document.getElementById('testIssuanceHistoryPanel');
       var testHistoryCount = document.getElementById('testHistoryCount');
       var testHistoryBody = document.getElementById('testIssuanceHistoryBody');
+      var testHistorySearch = document.getElementById('testHistorySearch');
       var exportRecordsButton = document.getElementById('exportRecords');
       var exportAllRecordsButton = document.getElementById('exportAllRecords');
       var exportTestRecordsButton = document.getElementById('exportTestRecords');
@@ -455,6 +459,8 @@
       var clearRecordsButton = document.getElementById('clearPurchaserRecords');
       var clearTestRecordsButton = document.getElementById('clearTestRecords');
       var issuedBases = new Set();
+      var usedConfirmationNumbers = new Set();
+      var confirmationNumberHistoryLoaded = false;
       var issuanceRecords = [];
       var issuanceStorageAvailable = true;
       var testIssuedBases = new Set();
@@ -470,6 +476,7 @@
       var historyDialogBody = document.getElementById('historyDialogBody');
       var historyDialogCount = document.getElementById('historyDialogCount');
       var historyDialogEmpty = document.getElementById('historyDialogEmpty');
+      var historyDialogSearch = document.getElementById('historyDialogSearch');
       var historyDialogExportAll = document.getElementById('historyDialogExportAll');
       var historyDialogMode = 'production';
 
@@ -504,6 +511,82 @@
         return date;
       }
 
+      function loadConfirmationNumberHistory() {
+        if (confirmationNumberHistoryLoaded) return;
+        var saved = window.localStorage.getItem(CONFIRMATION_NUMBERS_KEY);
+        if (saved) {
+          var parsed = JSON.parse(saved);
+          if (!Array.isArray(parsed) || parsed.some(function (value) {
+            return typeof value !== 'string' || !/^\d{4}$/.test(value);
+          })) {
+            throw new Error('短いコードの重複チェック履歴を読み込めません。');
+          }
+          usedConfirmationNumbers = new Set(parsed);
+        }
+        confirmationNumberHistoryLoaded = true;
+      }
+
+      function persistConfirmationNumberHistory() {
+        window.localStorage.setItem(CONFIRMATION_NUMBERS_KEY, JSON.stringify(Array.from(usedConfirmationNumbers)));
+      }
+
+      function assignShortCodes(records, storageKey, bases) {
+        loadConfirmationNumberHistory();
+        records.forEach(function (record) {
+          if (/^\d{4}$/.test(record.confirmationNumber || '')) {
+            usedConfirmationNumbers.add(record.confirmationNumber);
+          }
+        });
+        var changed = false;
+        records.forEach(function (record) {
+          if (!/^\d{4}$/.test(record.confirmationNumber || '')) {
+            record.confirmationNumber = makeRandomConfirmationNumber();
+            changed = true;
+          }
+          var recipientShortCode = record.confirmationNumber + 'A';
+          var senderShortCode = record.confirmationNumber + 'B';
+          if (record.recipientShortCode !== recipientShortCode || record.senderShortCode !== senderShortCode) {
+            record.recipientShortCode = recipientShortCode;
+            record.senderShortCode = senderShortCode;
+            changed = true;
+          }
+        });
+        persistConfirmationNumberHistory();
+        if (changed) {
+          window.localStorage.setItem(storageKey, JSON.stringify({
+            bases: Array.from(bases),
+            records: records
+          }));
+        }
+      }
+
+      function makeRandomConfirmationNumber() {
+        loadConfirmationNumberHistory();
+        if (!window.crypto || !window.crypto.getRandomValues) {
+          throw new Error('安全なランダム生成に対応していないブラウザーです。');
+        }
+        if (usedConfirmationNumbers.size >= 9000) {
+          throw new Error('4桁のコードをすべて使用済みです。新しいコードを発行できません。');
+        }
+        var random = new Uint32Array(1);
+        var randomRange = Math.floor(4294967296 / 9000) * 9000;
+        var number;
+        do {
+          do {
+            window.crypto.getRandomValues(random);
+          } while (random[0] >= randomRange);
+          number = String(1000 + (random[0] % 9000));
+        } while (usedConfirmationNumbers.has(number));
+        usedConfirmationNumbers.add(number);
+        try {
+          persistConfirmationNumberHistory();
+        } catch (error) {
+          usedConfirmationNumbers.delete(number);
+          throw new Error('短いコードの履歴を保存できないため発行できません。ブラウザーの保存容量を確認してください。');
+        }
+        return number;
+      }
+
       function isValidIssuanceRecord(record) {
         return Boolean(record &&
           typeof record.purchaserSurname === 'string' &&
@@ -512,15 +595,35 @@
           typeof record.purchaseDate === 'string' &&
           typeof record.expirationDate === 'string' &&
           typeof record.baseCode === 'string' &&
+          (record.confirmationNumber === undefined || /^\d{4}$/.test(record.confirmationNumber)) &&
+          (record.recipientShortCode === undefined || /^\d{4}A$/.test(record.recipientShortCode)) &&
+          (record.senderShortCode === undefined || /^\d{4}B$/.test(record.senderShortCode)) &&
           typeof record.recipientCode === 'string' &&
           typeof record.recipientUrl === 'string' &&
           typeof record.senderCode === 'string' &&
           typeof record.senderCouponUrl === 'string');
       }
 
-      function renderIssuanceRows(records, body, selectedBases, isTest) {
+      function getRecipientShortCode(record) {
+        return record.recipientShortCode || record.recipientCode;
+      }
+
+      function getSenderShortCode(record) {
+        return record.senderShortCode || record.senderCode;
+      }
+
+      function recordMatchesSearch(record, search) {
+        var term = search.trim().toUpperCase();
+        if (!term) return true;
+        return (getRecipientShortCode(record) + ' ' + getSenderShortCode(record) + ' ' +
+          record.recipientCode + ' ' + record.senderCode).toUpperCase().indexOf(term) !== -1;
+      }
+
+      function renderIssuanceRows(records, body, selectedBases, isTest, search) {
         while (body.firstChild) body.removeChild(body.firstChild);
-        records.slice().reverse().forEach(function (record) {
+        records.slice().reverse().filter(function (record) {
+          return recordMatchesSearch(record, search || '');
+        }).forEach(function (record) {
           var row = document.createElement('tr');
           var selectCell = document.createElement('td');
           var checkbox = document.createElement('input');
@@ -542,8 +645,8 @@
             new Intl.NumberFormat('ja-JP').format(Number(record.amount)) + '円',
             record.purchaseDate,
             record.expirationDate,
-            record.recipientCode,
-            record.senderCode
+            getRecipientShortCode(record),
+            getSenderShortCode(record)
           ].forEach(function (value) {
             var cell = document.createElement('td');
             cell.textContent = value;
@@ -573,10 +676,13 @@
         selectedIssuanceBases = new Set(Array.from(selectedIssuanceBases).filter(function (baseCode) {
           return issuanceRecords.some(function (record) { return record.baseCode === baseCode; });
         }));
-        renderIssuanceRows(issuanceRecords, historyBody, selectedIssuanceBases, false);
+        renderIssuanceRows(issuanceRecords, historyBody, selectedIssuanceBases, false, historySearch.value);
         historyPanel.hidden = issuanceRecords.length === 0;
-        historyCount.textContent = issuanceRecords.length + '件（このブラウザーに保存）';
-        historyEmpty.hidden = issuanceRecords.length !== 0;
+        var visibleCount = issuanceRecords.filter(function (record) {
+          return recordMatchesSearch(record, historySearch.value);
+        }).length;
+        historyCount.textContent = visibleCount + '件 / ' + issuanceRecords.length + '件（このブラウザーに保存）';
+        historyEmpty.hidden = visibleCount !== 0;
         exportRecordsButton.disabled = issuanceRecords.length === 0;
         exportAllRecordsButton.disabled = issuanceRecords.length === 0 && testIssuanceRecords.length === 0;
         clearRecordsButton.disabled = issuanceRecords.length === 0;
@@ -591,9 +697,12 @@
         selectedTestIssuanceBases = new Set(Array.from(selectedTestIssuanceBases).filter(function (baseCode) {
           return testIssuanceRecords.some(function (record) { return record.baseCode === baseCode; });
         }));
-        renderIssuanceRows(testIssuanceRecords, testHistoryBody, selectedTestIssuanceBases, true);
+        renderIssuanceRows(testIssuanceRecords, testHistoryBody, selectedTestIssuanceBases, true, testHistorySearch.value);
         testHistoryPanel.hidden = testIssuanceRecords.length === 0;
-        testHistoryCount.textContent = testIssuanceRecords.length + '件（テスト用に保存）';
+        var visibleCount = testIssuanceRecords.filter(function (record) {
+          return recordMatchesSearch(record, testHistorySearch.value);
+        }).length;
+        testHistoryCount.textContent = visibleCount + '件 / ' + testIssuanceRecords.length + '件（テスト用に保存）';
         exportTestRecordsButton.disabled = testIssuanceRecords.length === 0;
         exportAllRecordsButton.disabled = issuanceRecords.length === 0 && testIssuanceRecords.length === 0;
         clearTestRecordsButton.disabled = testIssuanceRecords.length === 0;
@@ -639,83 +748,32 @@
 
       function loadSettingsAndHistory() {
         try {
+          loadConfirmationNumberHistory();
           var data = readIssuanceData(ISSUED_BASES_KEY);
           issuedBases = data.bases;
           issuanceRecords = data.records;
+          assignShortCodes(issuanceRecords, ISSUED_BASES_KEY, issuedBases);
         } catch (error) {
           issuanceStorageAvailable = false;
           issueButton.disabled = true;
-          showStatus(formStatus, 'このブラウザーの設定または発行履歴を読み込めません。履歴を確認できないため発行を停止しました。', true);
+          showStatus(formStatus, (error.message || '発行履歴を読み込めません。') + ' 番号の重複を確認できないため発行を停止しました。', true);
         }
         renderIssuanceHistory();
-        mergeSharedRecords(issuanceRecords, false);
       }
 
       function loadTestIssuanceHistory() {
         try {
+          loadConfirmationNumberHistory();
           var data = readIssuanceData(TEST_ISSUED_BASES_KEY);
           testIssuedBases = data.bases;
           testIssuanceRecords = data.records;
+          assignShortCodes(testIssuanceRecords, TEST_ISSUED_BASES_KEY, testIssuedBases);
         } catch (error) {
           testStorageAvailable = false;
           testIssueButton.disabled = true;
-          showStatus(formStatus, 'テスト発行履歴を読み込めません。テスト発行を停止しました。', true);
+          showStatus(formStatus, (error.message || 'テスト発行履歴を読み込めません。') + ' テスト発行を停止しました。', true);
         }
         renderTestIssuanceHistory();
-        mergeSharedRecords(testIssuanceRecords, true);
-      }
-
-      function giftApiRequest(path, options) {
-        if (!GIFT_API_BASE) return Promise.reject(new Error('共有台帳APIが未設定です'));
-        return fetch(GIFT_API_BASE + path, options).then(function (response) {
-          if (!response.ok) throw new Error('共有台帳APIの応答が不正です');
-          return response.json();
-        });
-      }
-
-      function syncIssuanceRecord(record, isTest) {
-        if (!GIFT_API_BASE) return;
-        giftApiRequest('/api/gift/records', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode: isTest ? 'test' : 'production', record: record })
-        }).catch(function () {});
-      }
-
-      function mergeSharedRecords(records, isTest) {
-        if (!GIFT_API_BASE) return;
-        giftApiRequest('/api/gift/records?mode=' + (isTest ? 'test' : 'production'))
-          .then(function (data) {
-            if (!data || !Array.isArray(data.records)) return;
-            var merged = records.concat([]);
-            var known = new Set(merged.map(function (record) { return record.baseCode; }));
-            data.records.forEach(function (record) {
-              if (!isValidIssuanceRecord(record) || known.has(record.baseCode)) return;
-              merged.push(record);
-              known.add(record.baseCode);
-            });
-            if (isTest) {
-              testIssuanceRecords = merged;
-              data.records.forEach(function (record) { testIssuedBases.add(record.baseCode); });
-              try {
-                window.localStorage.setItem(TEST_ISSUED_BASES_KEY, JSON.stringify({
-                  bases: Array.from(testIssuedBases),
-                  records: merged
-                }));
-              } catch (_) {}
-              renderTestIssuanceHistory();
-            } else {
-              issuanceRecords = merged;
-              data.records.forEach(function (record) { issuedBases.add(record.baseCode); });
-              try {
-                window.localStorage.setItem(ISSUED_BASES_KEY, JSON.stringify({
-                  bases: Array.from(issuedBases),
-                  records: merged
-                }));
-              } catch (_) {}
-              renderIssuanceHistory();
-            }
-          }).catch(function () {});
       }
 
       function getNextDailySequence(dateDigits, bases) {
@@ -782,7 +840,6 @@
           issuanceRecords = nextRecords;
           renderIssuanceHistory();
         }
-        syncIssuanceRecord(record, isTest);
         return true;
       }
 
@@ -810,9 +867,9 @@
           '購入日',
           '有効期限',
           'ベース番号',
-          '受け取り主コード',
+          'ギフトコード（受け取り主・A）',
           '受け取り主URL',
-          '送り主コード',
+          'お礼クーポンコード（購入者・B）',
           '送り主様クーポンURL'
         ]];
         records.forEach(function (record) {
@@ -824,9 +881,9 @@
             record.purchaseDate,
             record.expirationDate,
             record.baseCode,
-            record.recipientCode,
+            getRecipientShortCode(record),
             record.recipientUrl,
-            record.senderCode,
+            getSenderShortCode(record),
             record.senderCouponUrl
           ]);
         });
@@ -865,9 +922,9 @@
           '購入日',
           '有効期限',
           'ベース番号',
-          '受け取り主コード',
+          'ギフトコード（受け取り主・A）',
           '受け取り主URL',
-          '送り主コード',
+          'お礼クーポンコード（購入者・B）',
           '送り主様クーポンURL'
         ]];
         var recordRows = [];
@@ -880,9 +937,9 @@
             record.purchaseDate,
             record.expirationDate,
             record.baseCode,
-            record.recipientCode,
+            getRecipientShortCode(record),
             record.recipientUrl,
-            record.senderCode,
+            getSenderShortCode(record),
             record.senderCouponUrl
           ]);
         });
@@ -895,9 +952,9 @@
             record.purchaseDate,
             record.expirationDate,
             record.baseCode,
-            record.recipientCode,
+            getRecipientShortCode(record),
             record.recipientUrl,
-            record.senderCode,
+            getSenderShortCode(record),
             record.senderCouponUrl
           ]);
         });
@@ -930,15 +987,17 @@
         var isProduction = historyDialogMode === 'production';
         var records = isProduction ? issuanceRecords : testIssuanceRecords;
         while (historyDialogBody.firstChild) historyDialogBody.removeChild(historyDialogBody.firstChild);
-        records.slice().reverse().forEach(function (record) {
+        records.slice().reverse().filter(function (record) {
+          return recordMatchesSearch(record, historyDialogSearch.value);
+        }).forEach(function (record) {
           var row = document.createElement('tr');
           [
             record.purchaserSurname + ' ' + record.purchaserGivenName,
             new Intl.NumberFormat('ja-JP').format(Number(record.amount)) + '円',
             record.purchaseDate,
             record.expirationDate,
-            record.recipientCode,
-            record.senderCode
+            getRecipientShortCode(record),
+            getSenderShortCode(record)
           ].forEach(function (value) {
             var cell = document.createElement('td');
             cell.textContent = value;
@@ -961,8 +1020,11 @@
           });
           historyDialogBody.appendChild(row);
         });
-        historyDialogCount.textContent = records.length + '件（' + (isProduction ? '本番' : 'テスト') + '）';
-        historyDialogEmpty.hidden = records.length !== 0;
+        var visibleCount = records.filter(function (record) {
+          return recordMatchesSearch(record, historyDialogSearch.value);
+        }).length;
+        historyDialogCount.textContent = visibleCount + '件 / ' + records.length + '件（' + (isProduction ? '本番' : 'テスト') + '）';
+        historyDialogEmpty.hidden = visibleCount !== 0;
         historyDialogExportAll.disabled = issuanceRecords.length === 0 && testIssuanceRecords.length === 0;
       }
 
@@ -1048,13 +1110,13 @@
           '癒sisのギフトチケットをお贈りいたします🎁✨',
           'チケット画面よりご予約の上、ご来店時にスタッフへご提示ください。',
           '',
-          '【ギフトチケット】',
+          '【ギフトコード】',
           '専用URL：' + recipientUrl,
-          'クーポンコード：' + recipientCode,
+          'ギフトコード：' + recipientCode,
           '有効期限：' + formatExpirationWithWeekday(expirationDate),
           '',
           '【ご予約方法】',
-          'ギフトチケットの「日程を予約する」から、ご希望の日時をお選びください。予約時の備考欄に「【ギフト＋' + recipientCode + '】」とご記入ください。',
+          'ギフトチケットの「日程を予約する」から、ご希望の日時をお選びください。予約時の備考欄にギフトコード「' + recipientCode + '」をご記入ください。',
           '',
           'ご不明な点は、公式LINEまでお気軽にお問い合わせください。',
           '',
@@ -1079,20 +1141,20 @@
           '選べる特典',
           'お好きなものを1つお選びいただけます',
           '【お会計より500円OFF】 or 【足湯（1,200円相当のオプションメニューをプレゼント）】よりお選びください✨️',
-          '■ クーポンコード：' + senderCode,
+          '■ お礼クーポンコード：' + senderCode,
           '■ 有効期限：' + formatExpirationWithWeekday(expirationDate),
           '■ ご利用方法：',
           '①Web予約ページ（以下のリッチメニュー）からご予約の場合',
           '▶Web予約ページ：' + SQUARE_BOOKING_URL,
-          'ご希望のメニュー・日時をご選択後、最後の【予約に関するメモ】欄に、「クーポンコード・ご希望の特典内容」をご記入のうえ、ご予約ください。',
+          'ご希望のメニュー・日時をご選択後、最後の【予約に関するメモ】欄に、「お礼クーポンコード・ご希望の特典内容」をご記入のうえ、ご予約ください。',
           '',
           '②公式LINEよりご予約の場合',
           '▶ご来店希望日・ご希望のメニューと合わせて、',
-          '「クーポンコード・ご希望の特典内容」を本チャットにお送りください。',
+          '「お礼クーポンコード・ご希望の特典内容」を本チャットにお送りください。',
           '',
           '（↓ご予約時、コピペしてぜひご利用ください◎）',
           '---------------------',
-          '★クーポンコード',
+          '★お礼クーポンコード',
           senderCode,
           '',
           '★ご希望の特典内容（※ご希望の内容を残す）',
@@ -1126,6 +1188,9 @@
         setHistoryDialogMode('test');
       });
       historyDialogExportAll.addEventListener('click', exportAllIssuanceRecords);
+      historySearch.addEventListener('input', renderIssuanceHistory);
+      testHistorySearch.addEventListener('input', renderTestIssuanceHistory);
+      historyDialogSearch.addEventListener('input', renderHistoryDialog);
       deleteSelectedRecordsButton.addEventListener('click', function () {
         deleteSelectedIssuanceRecords(false);
       });
@@ -1206,7 +1271,6 @@
           showStatus(formStatus, '有効期限は購入日以降の日付を設定してください。', true);
           return;
         }
-
         var baseCode;
         var activeIssuedBases = isTest ? testIssuedBases : issuedBases;
         if (isTest) {
@@ -1243,12 +1307,23 @@
 
         var recipientCode = 'V' + amount + '-' + baseCode + 'A';
         var senderCode = 'V' + amount + '-' + baseCode + 'B';
+        var confirmationNumber;
+        try {
+          confirmationNumber = makeRandomConfirmationNumber();
+        } catch (error) {
+          showStatus(formStatus, error.message || '短いコードを生成できませんでした。', true);
+          return;
+        }
+        var recipientShortCode = confirmationNumber + 'A';
+        var senderShortCode = confirmationNumber + 'B';
         var ticketUrl = new URL(TICKET_BASE_URL);
         ticketUrl.searchParams.set('code', recipientCode);
+        ticketUrl.searchParams.set('shortCode', recipientShortCode);
         ticketUrl.searchParams.set('amount', amount);
         ticketUrl.searchParams.set('exp', expirationDateInput.value);
         var senderCouponUrl = new URL(SENDER_COUPON_BASE_URL);
         senderCouponUrl.searchParams.set('code', senderCode);
+        senderCouponUrl.searchParams.set('shortCode', senderShortCode);
         senderCouponUrl.searchParams.set('exp', expirationDateInput.value);
         var issuanceRecord = {
           purchaserSurname: purchaserSurname,
@@ -1257,6 +1332,9 @@
           purchaseDate: purchaseDateInput.value,
           expirationDate: expirationDateInput.value,
           baseCode: baseCode,
+          confirmationNumber: confirmationNumber,
+          recipientShortCode: recipientShortCode,
+          senderShortCode: senderShortCode,
           recipientCode: recipientCode,
           recipientUrl: ticketUrl.href,
           senderCode: senderCode,
@@ -1265,24 +1343,24 @@
         if (!saveIssuanceRecord(baseCode, issuanceRecord, isTest)) return;
 
         document.getElementById('purchaserNameOutput').value = purchaserSurname + ' ' + purchaserGivenName;
-        document.getElementById('recipientCode').value = recipientCode;
+        document.getElementById('recipientCode').value = recipientShortCode;
         document.getElementById('recipientUrl').value = ticketUrl.href;
-        document.getElementById('senderCode').value = senderCode;
+        document.getElementById('senderCode').value = senderShortCode;
         document.getElementById('senderCouponUrl').value = senderCouponUrl.href;
         document.getElementById('recipientLineMessage').value = makeRecipientLineMessage(
-          recipientCode,
+          recipientShortCode,
           ticketUrl.href,
           expirationDateInput.value
         );
         document.getElementById('senderLineMessage').value = makeSenderLineMessage(
-          senderCode,
+          senderShortCode,
           senderCouponUrl.href,
           expirationDateInput.value
         );
         resultPanel.hidden = false;
         resultModeNote.hidden = !isTest;
         if (isTest) {
-          showStatus(formStatus, 'テスト発行しました。テスト用記録に保存し、本番の発行履歴・番号には影響しません。', false);
+          showStatus(formStatus, 'テスト発行しました。テスト用記録に保存しました。', false);
         } else {
           try {
             baseCodeInput.value = makeRandomBaseCode(purchaseDateInput.value, issuedBases, baseCodeInput.value);
@@ -1328,31 +1406,6 @@
 
       loadSettingsAndHistory();
       loadTestIssuanceHistory();
-
-      window.addEventListener('storage', function (event) {
-        if (!event.key) return;
-        if (event.key.indexOf('iyashi_gift_used_') === 0 ||
-            event.key.indexOf('iyashi_sender_coupon_used_') === 0) {
-          renderIssuanceHistory();
-          renderTestIssuanceHistory();
-        }
-      });
-      window.addEventListener('focus', function () {
-        renderIssuanceHistory();
-        renderTestIssuanceHistory();
-      });
-      document.addEventListener('visibilitychange', function () {
-        if (!document.hidden) {
-          renderIssuanceHistory();
-          renderTestIssuanceHistory();
-        }
-      });
-      window.setInterval(function () {
-        mergeSharedRecords(issuanceRecords, false);
-        mergeSharedRecords(testIssuanceRecords, true);
-        renderIssuanceHistory();
-        renderTestIssuanceHistory();
-      }, 30000);
 
       var today = getLocalDateString(new Date());
       purchaseDateInput.value = today;

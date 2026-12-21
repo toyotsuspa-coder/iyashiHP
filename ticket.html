@@ -8,9 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="gift.css?v=20261218-ticket-gold-bow">
-  <script src="gift-api-config.js?v=20261219-status-sync"></script>
-  <script src="ticket.js?v=20261219-status-sync" defer></script>
+  <link rel="stylesheet" href="gift.css?v=20261221-short-code">
+  <script src="ticket.js?v=20261221-short-code" defer></script>
 </head>
 <body>
   <header class="gift-wrap gift-header">
@@ -91,11 +90,11 @@
         </div>
         <div class="gift-ticket-body">
           <p class="gift-ticket-code" id="ticketCode">V9000-GIFT002A（サンプル）</p>
-          <p class="gift-ticket-course" id="ticketCourse">9,000円（税込）分ギフトチケット</p>
+          <p class="gift-ticket-confirmation"><span>ギフトコード</span><strong id="ticketConfirmationNumber">確認中</strong></p>
+          <p class="gift-ticket-course" id="ticketCourse">9,000円（税込）分ギフト券</p>
           <p class="gift-ticket-content">どのメニューにも充当できます。</p>
           <p class="gift-ticket-expiration">有効期限<strong id="ticketExpiration">ご購入日より2か月間</strong></p>
-          <p class="gift-ticket-sample" id="ticketSampleNotice" hidden>※こちらは表示サンプルです。実際のチケット番号はLINEでお送りしたコードをご確認ください</p>
-          <p class="gift-ticket-used" id="ticketUsedStatus" hidden></p>
+          <p class="gift-ticket-sample" id="ticketSampleNotice" hidden>※こちらは表示サンプルです。実際のギフトコード・チケットURLはLINEでお送りした内容をご確認ください</p>
         </div>
       </article>
     </div>
@@ -112,7 +111,6 @@
       <button class="gift-button gift-copy-button" id="copyTicketMessage" type="button">備考欄の文例をコピー</button>
       <p class="gift-copy-status" id="copyStatus" aria-live="polite"></p>
       <a class="gift-button gift-line-button" id="ticketLineLink" target="_blank" rel="noopener noreferrer" aria-disabled="true" tabindex="-1">日程を予約する</a>
-      <button class="gift-button gift-use-button" id="markTicketUsed" type="button">このチケットを使用済みにする</button>
     </section>
     <section class="gift-ticket-guide" aria-labelledby="ticketGuideHeading">
       <h2 id="ticketGuideHeading">メニュー＆ギフトルール</h2>
@@ -129,7 +127,7 @@
       <ul>
         <li>【ギフト限定】足湯★選べる香り♪</li>
         <li>【ギフト限定】ホットアイマスク</li>
-        <li>【ギフト限定】顔ツボ＆首肩ケア</li>
+        <li>【ギフト限定】顔ツボ</li>
         <li>【ギフト限定】スペシャルドリンク</li>
       </ul>
       <h3>【ご利用ルール】</h3>
@@ -139,24 +137,6 @@
       </ul>
     </section>
   </main>
-  <dialog class="gift-ticket-use-dialog" id="ticketUseDialog" aria-labelledby="ticketUseDialogHeading">
-    <div id="ticketUseWarningStep">
-      <h2 id="ticketUseDialogHeading">【ご確認ください】</h2>
-      <p>必ず当日ご来店の際にスタッフの前で行ってください。一度使用済みにすると無効になります。</p>
-      <div class="gift-ticket-dialog-actions">
-        <button class="gift-button gift-button--light" id="cancelTicketUse" type="button">キャンセル</button>
-        <button class="gift-button" id="continueTicketUse" type="button">OK</button>
-      </div>
-    </div>
-    <div id="ticketUseConfirmStep" hidden>
-      <h2>最終確認</h2>
-      <p>このチケットを使用済みにしますか？この操作は取り消せません。</p>
-      <div class="gift-ticket-dialog-actions">
-        <button class="gift-button gift-button--light" id="cancelTicketUseConfirm" type="button">戻る</button>
-        <button class="gift-button" id="confirmTicketUse" type="button">使用済みにする</button>
-      </div>
-    </div>
-  </dialog>
   <footer class="gift-footer">ドライヘッドスパ専門店 癒sis｜大阪・吹田・豊津</footer>
 </body>
 </html>
