@@ -32,8 +32,9 @@
     .shell { width: min(100% - 32px, 920px); margin: 0 auto; padding: 38px 0 64px; }
     .header { margin-bottom: 24px; text-align: center; }
     .header { position: relative; }
-    .history-open-button { position: absolute; top: 0; right: 0; min-height: 44px; padding: 8px 14px; border-color: rgba(255,253,249,.7); color: #fff; }
-    .history-open-button:hover { border-color: #fff; background: rgba(255,255,255,.14); color: #fff; }
+    .header-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .template-open-button, .history-open-button { min-height: 48px; padding: 10px 18px; border: 2px solid var(--gold-light); background: var(--gold-light); color: var(--navy-deep); box-shadow: 0 6px 18px rgba(0,0,0,.16); }
+    .template-open-button:hover, .history-open-button:hover { border-color: #fff; background: #fff4cf; color: var(--navy-deep); }
     .history-open-button::before { content: "◷"; margin-right: 7px; font-size: 1.15em; line-height: 1; }
     .eyebrow { margin: 0 0 8px; color: var(--gold-light); font-size: .75rem; font-weight: 700; letter-spacing: .2em; }
     h1, h2 { font-family: "Yu Mincho", "Hiragino Mincho ProN", serif; font-weight: 600; }
@@ -111,8 +112,14 @@
     .button:hover { background: var(--gold-light); border-color: var(--gold-light); }
     .button--secondary { background: transparent; color: var(--navy); }
     .button--secondary:hover { background: #f3ead6; }
-    .history-open-button, .history-open-button:hover { border-color: rgba(255,253,249,.8); background: rgba(255,255,255,.1); color: #fff; }
-    .history-open-button:focus-visible { outline-color: rgba(255,255,255,.8); }
+    .header-actions .template-open-button,
+    .header-actions .history-open-button,
+    .header-actions .template-open-button:hover,
+    .header-actions .history-open-button:hover {
+      border: 2px solid var(--gold-light);
+      background: var(--gold-light);
+      color: var(--navy-deep);
+    }
     .button:disabled { opacity: .48; cursor: not-allowed; }
     .button--small { min-height: 44px; padding: 8px 14px; white-space: nowrap; }
     .status { min-height: 1.6em; margin: 12px 0 0; color: #44613b; font-size: .9rem; font-weight: 700; }
@@ -175,7 +182,8 @@
       .template-actions .button { width: 100%; }
       .actions .button { width: 100%; }
       .staff-warning { padding: 12px 14px; font-size: .8rem; }
-      .history-open-button { position: static; margin: 14px auto 0; }
+      .header-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .template-open-button, .history-open-button { width: 100%; margin: 0; padding: 9px 8px; font-size: .82rem; white-space: normal; }
     }
   </style>
 </head>
@@ -185,7 +193,10 @@
       <p class="eyebrow">STAFF ONLY · 癒sis 吹田・豊津</p>
       <h1>ギフトチケット発行</h1>
       <p class="lead">購入内容を入力すると、受け手用ギフトURL・贈り主様用クーポンURLと、短いコードを発行します。</p>
-      <button class="button button--secondary history-open-button" id="openHistoryDialog" type="button">発行履歴</button>
+      <div class="header-actions">
+        <button class="button button--secondary template-open-button" id="openLineTemplateDialog" type="button">LINE文面テンプレート</button>
+        <button class="button button--secondary history-open-button" id="openHistoryDialog" type="button">発行履歴</button>
+      </div>
     </header>
 
     <details class="staff-warning">
@@ -202,26 +213,6 @@
         <li><strong>URLと文面を発行</strong>：「コードとLINE文面を発行」を押すと、受け手用（A）・贈り主様用（B）の専用URLと、末尾がA/Bの5文字コード、LINE文面が表示されます。</li>
         <li><strong>購入者一覧を確認</strong>：発行後、ページ下部の「購入者・発行記録」に名前とコードが保存されます。「CSVを書き出す」で手元に保存できます。</li>
       </ol>
-    </section>
-
-    <section class="panel" id="lineTemplatePanel" aria-labelledby="lineTemplateHeading">
-      <h2 id="lineTemplateHeading">LINE文面テンプレート（伏字）</h2>
-      <p class="help">ギフト券を発行しなくても、このテンプレートを編集・コピーできます。コード、URL、有効期限は伏字のままになっています。</p>
-      <div class="line-message">
-        <h3>受け取り主へ転送してもらうLINE文面</h3>
-        <div class="output-row">
-          <textarea id="recipientTemplateMessage" rows="22" aria-label="受け取り主へ転送する伏字テンプレート"></textarea>
-          <button class="button button--secondary copy-button" type="button" data-copy-target="recipientTemplateMessage">テンプレートをコピー</button>
-        </div>
-      </div>
-      <div class="line-message">
-        <h3>送り主様へのお礼LINE文面</h3>
-        <div class="output-row">
-          <textarea id="senderTemplateMessage" rows="27" aria-label="送り主様への伏字テンプレート"></textarea>
-          <button class="button button--secondary copy-button" type="button" data-copy-target="senderTemplateMessage">テンプレートをコピー</button>
-        </div>
-      </div>
-      <p class="status" id="templateCopyStatus" role="status" aria-live="polite"></p>
     </section>
 
     <form class="panel" id="giftGeneratorForm" novalidate>
@@ -443,6 +434,30 @@
         </div>
       </div>
     </dialog>
+    <dialog class="history-dialog" id="lineTemplateDialog" aria-labelledby="lineTemplateHeading">
+      <div class="history-dialog-inner">
+        <div class="history-dialog-header">
+          <h2 id="lineTemplateHeading">LINE文面テンプレート（伏字）</h2>
+          <button class="button button--secondary button--small" id="closeLineTemplateDialog" type="button">閉じる</button>
+        </div>
+        <p class="help">ギフト券を発行しなくても、このテンプレートを編集・コピーできます。コード、URL、有効期限は伏字のままです。</p>
+        <div class="line-message">
+          <h3>受け取り主へ転送してもらうLINE文面</h3>
+          <div class="output-row">
+            <textarea id="recipientTemplateMessage" rows="16" aria-label="受け取り主へ転送する伏字テンプレート"></textarea>
+            <button class="button button--secondary copy-button" type="button" data-copy-target="recipientTemplateMessage">テンプレートをコピー</button>
+          </div>
+        </div>
+        <div class="line-message">
+          <h3>送り主様へのお礼LINE文面</h3>
+          <div class="output-row">
+            <textarea id="senderTemplateMessage" rows="20" aria-label="送り主様への伏字テンプレート"></textarea>
+            <button class="button button--secondary copy-button" type="button" data-copy-target="senderTemplateMessage">テンプレートをコピー</button>
+          </div>
+        </div>
+        <p class="status" id="templateCopyStatus" role="status" aria-live="polite"></p>
+      </div>
+    </dialog>
     <dialog class="delete-confirm-dialog" id="deleteConfirmDialog" aria-labelledby="deleteConfirmHeading" aria-describedby="deleteConfirmMessage">
       <div class="delete-confirm-dialog-inner">
         <h2 id="deleteConfirmHeading">テスト記録を削除</h2>
@@ -520,6 +535,9 @@
       var historyDialogSearch = document.getElementById('historyDialogSearch');
       var historyDialogExportAll = document.getElementById('historyDialogExportAll');
       var historyDialogMode = 'production';
+      var openLineTemplateDialogButton = document.getElementById('openLineTemplateDialog');
+      var lineTemplateDialog = document.getElementById('lineTemplateDialog');
+      var closeLineTemplateDialogButton = document.getElementById('closeLineTemplateDialog');
       var deleteConfirmDialog = document.getElementById('deleteConfirmDialog');
       var deleteConfirmMessage = document.getElementById('deleteConfirmMessage');
       var deleteConfirmOk = document.getElementById('deleteConfirmOk');
@@ -1381,6 +1399,16 @@
       closeHistoryDialogButton.addEventListener('click', function () {
         historyDialog.close();
       });
+      openLineTemplateDialogButton.addEventListener('click', function () {
+        if (typeof lineTemplateDialog.showModal === 'function') {
+          lineTemplateDialog.showModal();
+        } else {
+          lineTemplateDialog.setAttribute('open', '');
+        }
+      });
+      closeLineTemplateDialogButton.addEventListener('click', function () {
+        lineTemplateDialog.close();
+      });
       historyTabProduction.addEventListener('click', function () {
         setHistoryDialogMode('production');
       });
@@ -1592,7 +1620,7 @@
       document.querySelectorAll('.copy-button').forEach(function (button) {
         button.addEventListener('click', function () {
           var target = document.getElementById(button.getAttribute('data-copy-target'));
-          var statusElement = target.closest('#lineTemplatePanel')
+          var statusElement = target.closest('#lineTemplateDialog')
             ? document.getElementById('templateCopyStatus')
             : document.getElementById('copyStatus');
           copyTextValue(target.value, button, statusElement);
