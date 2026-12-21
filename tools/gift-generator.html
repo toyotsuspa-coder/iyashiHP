@@ -204,6 +204,26 @@
       </ol>
     </section>
 
+    <section class="panel" id="lineTemplatePanel" aria-labelledby="lineTemplateHeading">
+      <h2 id="lineTemplateHeading">LINE文面テンプレート（伏字）</h2>
+      <p class="help">ギフト券を発行しなくても、このテンプレートを編集・コピーできます。コード、URL、有効期限は伏字のままになっています。</p>
+      <div class="line-message">
+        <h3>受け取り主へ転送してもらうLINE文面</h3>
+        <div class="output-row">
+          <textarea id="recipientTemplateMessage" rows="22" aria-label="受け取り主へ転送する伏字テンプレート"></textarea>
+          <button class="button button--secondary copy-button" type="button" data-copy-target="recipientTemplateMessage">テンプレートをコピー</button>
+        </div>
+      </div>
+      <div class="line-message">
+        <h3>送り主様へのお礼LINE文面</h3>
+        <div class="output-row">
+          <textarea id="senderTemplateMessage" rows="27" aria-label="送り主様への伏字テンプレート"></textarea>
+          <button class="button button--secondary copy-button" type="button" data-copy-target="senderTemplateMessage">テンプレートをコピー</button>
+        </div>
+      </div>
+      <p class="status" id="templateCopyStatus" role="status" aria-live="polite"></p>
+    </section>
+
     <form class="panel" id="giftGeneratorForm" novalidate>
       <h2>発行内容</h2>
       <div class="form-grid">
@@ -306,10 +326,6 @@
       <div class="line-message">
         <h3>受け取り主へ転送してもらうLINE文面</h3>
         <p class="help">発行後に直接編集できます。コピーには編集内容が反映されます。</p>
-        <div class="template-actions">
-          <button class="button button--secondary template-load-button" type="button" data-template-type="recipient">伏字テンプレートを呼び出す</button>
-          <button class="button button--secondary template-copy-button" type="button" data-template-type="recipient">伏字テンプレートをコピー</button>
-        </div>
         <div class="output-row">
           <textarea id="recipientLineMessage" rows="22" aria-label="受け取り主へ転送してもらうLINE文面"></textarea>
           <button class="button button--secondary copy-button" type="button" data-copy-target="recipientLineMessage">文面をコピー</button>
@@ -318,10 +334,6 @@
       <div class="line-message">
         <h3>送り主様へのお礼LINE文面</h3>
         <p class="help">発行後に直接編集できます。コピーには編集内容が反映されます。</p>
-        <div class="template-actions">
-          <button class="button button--secondary template-load-button" type="button" data-template-type="sender">伏字テンプレートを呼び出す</button>
-          <button class="button button--secondary template-copy-button" type="button" data-template-type="sender">伏字テンプレートをコピー</button>
-        </div>
         <div class="output-row">
           <textarea id="senderLineMessage" rows="27" aria-label="送り主様へのお礼LINE文面"></textarea>
           <button class="button button--secondary copy-button" type="button" data-copy-target="senderLineMessage">文面をコピー</button>
@@ -529,8 +541,8 @@
         }, 1800);
       }
 
-      function copyTextValue(value, copyButton) {
-        var copyStatus = document.getElementById('copyStatus');
+      function copyTextValue(value, copyButton, statusElement) {
+        var copyStatus = statusElement || document.getElementById('copyStatus');
         if (!value) {
           showStatus(copyStatus, 'コピーする内容がありません。', true);
           return;
@@ -1252,8 +1264,6 @@
           'チケット画面よりご予約の上、ご来店時にスタッフへご提示ください。',
           '',
           '【ギフトコードURL】',
-          '【ギフトコードURL】',
-          '',
           'ギフトコード：【ギフトコード】',
           '',
           '有効期限：【有効期限】',
@@ -1582,28 +1592,15 @@
       document.querySelectorAll('.copy-button').forEach(function (button) {
         button.addEventListener('click', function () {
           var target = document.getElementById(button.getAttribute('data-copy-target'));
-          copyTextValue(target.value, button);
+          var statusElement = target.closest('#lineTemplatePanel')
+            ? document.getElementById('templateCopyStatus')
+            : document.getElementById('copyStatus');
+          copyTextValue(target.value, button, statusElement);
         });
       });
 
-      document.querySelectorAll('.template-load-button').forEach(function (button) {
-        button.addEventListener('click', function () {
-          var isRecipient = button.getAttribute('data-template-type') === 'recipient';
-          var target = document.getElementById(isRecipient ? 'recipientLineMessage' : 'senderLineMessage');
-          target.value = isRecipient ? makeRecipientLineTemplate() : makeSenderLineTemplate();
-          target.focus();
-          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          showStatus(document.getElementById('copyStatus'), '伏字テンプレートを呼び出しました。', false);
-        });
-      });
-
-      document.querySelectorAll('.template-copy-button').forEach(function (button) {
-        button.addEventListener('click', function () {
-          var isRecipient = button.getAttribute('data-template-type') === 'recipient';
-          var template = isRecipient ? makeRecipientLineTemplate() : makeSenderLineTemplate();
-          copyTextValue(template, button);
-        });
-      });
+      document.getElementById('recipientTemplateMessage').value = makeRecipientLineTemplate();
+      document.getElementById('senderTemplateMessage').value = makeSenderLineTemplate();
 
       loadSettingsAndHistory();
       loadTestIssuanceHistory();
