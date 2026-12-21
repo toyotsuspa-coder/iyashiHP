@@ -1454,19 +1454,43 @@
             showStatus(document.getElementById('copyStatus'), 'コピーする内容がありません。', true);
             return;
           }
-          if (!navigator.clipboard || !navigator.clipboard.writeText) {
+
+          function copyWithLegacyMethod() {
             target.focus();
             target.select();
-            showStatus(document.getElementById('copyStatus'), '自動コピーに対応していません。選択した内容をコピーしてください。', true);
-            return;
+            target.setSelectionRange && target.setSelectionRange(0, target.value.length);
+            var copied = false;
+            try {
+              copied = document.execCommand && document.execCommand('copy');
+            } catch (error) {
+              copied = false;
+            }
+            if (copied) {
+              showStatus(document.getElementById('copyStatus'), 'コピーしました。', false);
+              showCopiedButton(button);
+            } else {
+              showStatus(document.getElementById('copyStatus'), 'コピーできませんでした。表示された内容を長押ししてコピーしてください。', true);
+            }
           }
-          navigator.clipboard.writeText(value).then(function () {
-            showStatus(document.getElementById('copyStatus'), 'コピーしました。', false);
-          }, function () {
-            target.focus();
-            target.select();
-            showStatus(document.getElementById('copyStatus'), '自動コピーできませんでした。選択した内容をコピーしてください。', true);
-          });
+
+          function showCopiedButton(copyButton) {
+            if (!copyButton.hasAttribute('data-original-label')) {
+              copyButton.setAttribute('data-original-label', copyButton.textContent);
+            }
+            copyButton.textContent = 'コピーしました';
+            window.setTimeout(function () {
+              copyButton.textContent = copyButton.getAttribute('data-original-label') || 'コピー';
+            }, 1800);
+          }
+
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(value).then(function () {
+              showStatus(document.getElementById('copyStatus'), 'コピーしました。', false);
+              showCopiedButton(button);
+            }, copyWithLegacyMethod);
+          } else {
+            copyWithLegacyMethod();
+          }
         });
       });
 
