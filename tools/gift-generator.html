@@ -124,6 +124,8 @@
     .output-row textarea { min-height: 300px; resize: vertical; }
     .line-message { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
     .line-message h3 { margin: 0 0 8px; color: #765a2c; font-size: 1rem; }
+    .template-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+    .template-actions .button { min-height: 44px; }
     .history-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
     .history-heading h2 { margin: 0; }
     .history-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -169,6 +171,8 @@
       .field--wide { grid-column: auto; }
       .output-row { flex-direction: column; }
       .output-row .button { width: 100%; }
+      .template-actions { flex-direction: column; }
+      .template-actions .button { width: 100%; }
       .actions .button { width: 100%; }
       .staff-warning { padding: 12px 14px; font-size: .8rem; }
       .history-open-button { position: static; margin: 14px auto 0; }
@@ -302,6 +306,10 @@
       <div class="line-message">
         <h3>受け取り主へ転送してもらうLINE文面</h3>
         <p class="help">発行後に直接編集できます。コピーには編集内容が反映されます。</p>
+        <div class="template-actions">
+          <button class="button button--secondary template-load-button" type="button" data-template-type="recipient">伏字テンプレートを呼び出す</button>
+          <button class="button button--secondary template-copy-button" type="button" data-template-type="recipient">伏字テンプレートをコピー</button>
+        </div>
         <div class="output-row">
           <textarea id="recipientLineMessage" rows="22" aria-label="受け取り主へ転送してもらうLINE文面"></textarea>
           <button class="button button--secondary copy-button" type="button" data-copy-target="recipientLineMessage">文面をコピー</button>
@@ -310,6 +318,10 @@
       <div class="line-message">
         <h3>送り主様へのお礼LINE文面</h3>
         <p class="help">発行後に直接編集できます。コピーには編集内容が反映されます。</p>
+        <div class="template-actions">
+          <button class="button button--secondary template-load-button" type="button" data-template-type="sender">伏字テンプレートを呼び出す</button>
+          <button class="button button--secondary template-copy-button" type="button" data-template-type="sender">伏字テンプレートをコピー</button>
+        </div>
         <div class="output-row">
           <textarea id="senderLineMessage" rows="27" aria-label="送り主様へのお礼LINE文面"></textarea>
           <button class="button button--secondary copy-button" type="button" data-copy-target="senderLineMessage">文面をコピー</button>
@@ -505,6 +517,58 @@
         element.textContent = message;
         if (isError) element.setAttribute('data-error', 'true');
         else element.removeAttribute('data-error');
+      }
+
+      function showCopiedButton(copyButton) {
+        if (!copyButton.hasAttribute('data-original-label')) {
+          copyButton.setAttribute('data-original-label', copyButton.textContent);
+        }
+        copyButton.textContent = 'コピーしました';
+        window.setTimeout(function () {
+          copyButton.textContent = copyButton.getAttribute('data-original-label') || 'コピー';
+        }, 1800);
+      }
+
+      function copyTextValue(value, copyButton) {
+        var copyStatus = document.getElementById('copyStatus');
+        if (!value) {
+          showStatus(copyStatus, 'コピーする内容がありません。', true);
+          return;
+        }
+
+        function copyWithLegacyMethod() {
+          var temporaryInput = document.createElement('textarea');
+          temporaryInput.value = value;
+          temporaryInput.setAttribute('readonly', '');
+          temporaryInput.style.position = 'fixed';
+          temporaryInput.style.opacity = '0';
+          document.body.appendChild(temporaryInput);
+          temporaryInput.focus();
+          temporaryInput.select();
+          temporaryInput.setSelectionRange(0, temporaryInput.value.length);
+          var copied = false;
+          try {
+            copied = document.execCommand && document.execCommand('copy');
+          } catch (error) {
+            copied = false;
+          }
+          temporaryInput.remove();
+          if (copied) {
+            showStatus(copyStatus, 'コピーしました。', false);
+            showCopiedButton(copyButton);
+          } else {
+            showStatus(copyStatus, 'コピーできませんでした。表示された内容を長押ししてコピーしてください。', true);
+          }
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(value).then(function () {
+            showStatus(copyStatus, 'コピーしました。', false);
+            showCopiedButton(copyButton);
+          }, copyWithLegacyMethod);
+        } else {
+          copyWithLegacyMethod();
+        }
       }
 
       function getLocalDateString(date) {
@@ -1180,6 +1244,31 @@
         ].join('\n');
       }
 
+      function makeRecipientLineTemplate() {
+        return [
+          '【大切な方からドライヘッドスパギフト券が届いています】',
+          '',
+          'ドライヘッドスパ専門店 癒sisのギフトチケットをお贈りいたします🎁✨',
+          'チケット画面よりご予約の上、ご来店時にスタッフへご提示ください。',
+          '',
+          '【ギフトコードURL】',
+          '【ギフトコードURL】',
+          '',
+          'ギフトコード：【ギフトコード】',
+          '',
+          '有効期限：【有効期限】',
+          '',
+          '【ご予約方法】',
+          'ギフトチケットの「日程を予約する」から、ご希望の日時をお選びください。',
+          '予約時の備考欄にギフトコード「【ギフトコード】」をご記入ください。',
+          '',
+          'ご不明な点は、公式LINEまでお気軽にお問い合わせください🌿',
+          '',
+          '癒sis 公式LINE',
+          'https://lin.ee/oOkH3GL'
+        ].join('\n');
+      }
+
       function makeSenderLineMessage(senderCode, senderCouponUrl, expirationDate) {
         return [
           '【🎁ギフト券お礼クーポンをお送りいたします✨/癒sis】',
@@ -1213,6 +1302,50 @@
           '---------------------',
           '★ギフト券お礼クーポンコード',
           senderCode,
+          '',
+          '★ご希望の特典内容（※ご希望の内容を残す）',
+          '【お会計より500円OFF】',
+          '【足湯（1,200円相当のオプションメニューをプレゼント）】',
+          '---------------------',
+          '',
+          'ご不明な点があれば、こちらのLINEにお気軽にご連絡ください😊',
+          '癒sisでお会いできる日を楽しみにしております💐'
+        ].join('\n');
+      }
+
+      function makeSenderLineTemplate() {
+        return [
+          '【🎁ギフト券お礼クーポンをお送りいたします✨/癒sis】',
+          '',
+          'この度は、ドライヘッドスパ専門店 癒sisのギフトチケットをご購入いただき、誠にありがとうございます。',
+          '',
+          '今回、ギフト券をご購入いただいたささやかなお礼として、',
+          '次回ご自身のご来店時に使える【スペシャル特典】を特別にご用意いたしました！',
+          'ぜひ、ご自身のリフレッシュにお役立てください✨️',
+          '',
+          'ギフト券お礼クーポンURL🎁',
+          '【ギフト券お礼クーポンURL】',
+          '',
+          '■ スペシャル特典（選べる特典）',
+          'お好きなものを1つお選びいただけます',
+          '【お会計より500円OFF】 or 【足湯（1,200円相当のオプションメニューをプレゼント）】✨️',
+          '',
+          '■ ギフト券お礼クーポンコード：【お礼クーポンコード】',
+          '',
+          '■ 有効期限：【有効期限】',
+          '',
+          '■ ご利用方法：',
+          '①Web予約ページからご予約の場合',
+          '【予約URL】',
+          '▶上記リンクより、ご希望のメニュー・日時をご選択後、最後の【予約に関するメモ】欄に、「ギフト券お礼クーポンコード・ご希望の特典内容」をご記入のうえご予約ください。',
+          '',
+          '②公式LINEよりご予約の場合',
+          '▶ご来店希望日・ご希望のメニューと合わせて、「ギフト券お礼クーポンコード・ご希望の特典内容」を本チャットにお送りください。',
+          '',
+          '（↓ご予約時、コピペしてぜひご利用ください◎）',
+          '---------------------',
+          '★ギフト券お礼クーポンコード',
+          '【お礼クーポンコード】',
           '',
           '★ご希望の特典内容（※ご希望の内容を残す）',
           '【お会計より500円OFF】',
@@ -1449,48 +1582,26 @@
       document.querySelectorAll('.copy-button').forEach(function (button) {
         button.addEventListener('click', function () {
           var target = document.getElementById(button.getAttribute('data-copy-target'));
-          var value = target.value;
-          if (!value) {
-            showStatus(document.getElementById('copyStatus'), 'コピーする内容がありません。', true);
-            return;
-          }
+          copyTextValue(target.value, button);
+        });
+      });
 
-          function copyWithLegacyMethod() {
-            target.focus();
-            target.select();
-            target.setSelectionRange && target.setSelectionRange(0, target.value.length);
-            var copied = false;
-            try {
-              copied = document.execCommand && document.execCommand('copy');
-            } catch (error) {
-              copied = false;
-            }
-            if (copied) {
-              showStatus(document.getElementById('copyStatus'), 'コピーしました。', false);
-              showCopiedButton(button);
-            } else {
-              showStatus(document.getElementById('copyStatus'), 'コピーできませんでした。表示された内容を長押ししてコピーしてください。', true);
-            }
-          }
+      document.querySelectorAll('.template-load-button').forEach(function (button) {
+        button.addEventListener('click', function () {
+          var isRecipient = button.getAttribute('data-template-type') === 'recipient';
+          var target = document.getElementById(isRecipient ? 'recipientLineMessage' : 'senderLineMessage');
+          target.value = isRecipient ? makeRecipientLineTemplate() : makeSenderLineTemplate();
+          target.focus();
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          showStatus(document.getElementById('copyStatus'), '伏字テンプレートを呼び出しました。', false);
+        });
+      });
 
-          function showCopiedButton(copyButton) {
-            if (!copyButton.hasAttribute('data-original-label')) {
-              copyButton.setAttribute('data-original-label', copyButton.textContent);
-            }
-            copyButton.textContent = 'コピーしました';
-            window.setTimeout(function () {
-              copyButton.textContent = copyButton.getAttribute('data-original-label') || 'コピー';
-            }, 1800);
-          }
-
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(value).then(function () {
-              showStatus(document.getElementById('copyStatus'), 'コピーしました。', false);
-              showCopiedButton(button);
-            }, copyWithLegacyMethod);
-          } else {
-            copyWithLegacyMethod();
-          }
+      document.querySelectorAll('.template-copy-button').forEach(function (button) {
+        button.addEventListener('click', function () {
+          var isRecipient = button.getAttribute('data-template-type') === 'recipient';
+          var template = isRecipient ? makeRecipientLineTemplate() : makeSenderLineTemplate();
+          copyTextValue(template, button);
         });
       });
 
