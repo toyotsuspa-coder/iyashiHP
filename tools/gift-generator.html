@@ -153,6 +153,13 @@
     .history-tab { min-height: 42px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--navy); font-weight: 700; cursor: pointer; }
     .history-tab.is-active { border-color: var(--navy); background: var(--navy); color: var(--paper); }
     .history-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .delete-confirm-dialog { width: min(620px, calc(100% - 24px)); padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); color: var(--ink); }
+    .delete-confirm-dialog::backdrop { background: rgba(20,27,46,.72); }
+    .delete-confirm-dialog-inner { padding: 28px; }
+    .delete-confirm-dialog h2 { margin: 0 0 10px; color: #765a2c; font-size: 1.25rem; }
+    .delete-confirm-dialog p { margin: 0; color: var(--navy); line-height: 1.8; white-space: pre-line; }
+    .delete-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+    .delete-confirm-actions .button { min-width: 112px; }
     [hidden] { display: none !important; }
     .footer-note { margin: 18px 0 0; color: rgba(255,253,249,.72); font-size: .8rem; text-align: center; }
 
@@ -412,6 +419,16 @@
         </div>
       </div>
     </dialog>
+    <dialog class="delete-confirm-dialog" id="deleteConfirmDialog" aria-labelledby="deleteConfirmHeading" aria-describedby="deleteConfirmMessage">
+      <div class="delete-confirm-dialog-inner">
+        <h2 id="deleteConfirmHeading">テスト記録を削除</h2>
+        <p id="deleteConfirmMessage"></p>
+        <div class="delete-confirm-actions">
+          <button class="button" id="deleteConfirmOk" type="button">削除する</button>
+          <button class="button button--secondary" id="deleteConfirmCancel" type="button">キャンセル</button>
+        </div>
+      </div>
+    </dialog>
 
     <p class="footer-note">コードは発行履歴で重複チェックし、発行後はCSVを保管してください。</p>
   </main>
@@ -479,6 +496,10 @@
       var historyDialogSearch = document.getElementById('historyDialogSearch');
       var historyDialogExportAll = document.getElementById('historyDialogExportAll');
       var historyDialogMode = 'production';
+      var deleteConfirmDialog = document.getElementById('deleteConfirmDialog');
+      var deleteConfirmMessage = document.getElementById('deleteConfirmMessage');
+      var deleteConfirmOk = document.getElementById('deleteConfirmOk');
+      var deleteConfirmCancel = document.getElementById('deleteConfirmCancel');
 
       function showStatus(element, message, isError) {
         element.textContent = message;
@@ -983,6 +1004,34 @@
         renderHistoryDialog();
       }
 
+      var deleteConfirmResolve = null;
+
+      function requestDeleteConfirmation(message) {
+        if (deleteConfirmResolve) return Promise.resolve(false);
+        deleteConfirmMessage.textContent = message;
+        return new Promise(function (resolve) {
+          deleteConfirmResolve = resolve;
+          if (typeof deleteConfirmDialog.showModal === 'function') {
+            deleteConfirmDialog.showModal();
+          } else {
+            deleteConfirmDialog.setAttribute('open', '');
+          }
+          deleteConfirmOk.focus();
+        });
+      }
+
+      function finishDeleteConfirmation(confirmed) {
+        if (!deleteConfirmResolve) return;
+        var resolve = deleteConfirmResolve;
+        deleteConfirmResolve = null;
+        if (deleteConfirmDialog.open) {
+          deleteConfirmDialog.close();
+        } else {
+          deleteConfirmDialog.removeAttribute('open');
+        }
+        resolve(confirmed);
+      }
+
       function renderHistoryDialog() {
         var isProduction = historyDialogMode === 'production';
         var records = isProduction ? issuanceRecords : testIssuanceRecords;
@@ -1036,7 +1085,10 @@
         if (selectedBases.size === 0) return;
         var count = selectedBases.size;
         var label = isTest ? 'テスト発行記録' : '本番の発行記録';
-        if (!window.confirm(label + 'を選択中の' + count + '件削除しますか？発行済み番号の重複チェック履歴は保持されます。')) return;
+        var confirmed = isTest
+          ? await requestDeleteConfirmation('選択中のテスト記録を' + count + '件削除しますか？\nテスト発行番号の重複チェック履歴は保持されます。')
+          : window.confirm(label + 'を選択中の' + count + '件削除しますか？発行済み番号の重複チェック履歴は保持されます。');
+        if (!confirmed) return;
         var nextRecords = records.filter(function (record) {
           return !selectedBases.has(record.baseCode);
         });
@@ -1080,7 +1132,7 @@
 
       async function clearTestIssuanceRecords() {
         if (testIssuanceRecords.length === 0) return;
-        if (!window.confirm('テスト記録がすべて削除されますがよろしいですか？テスト発行番号の重複チェック履歴は保持されます。')) return;
+        if (!await requestDeleteConfirmation('テスト記録がすべて削除されますがよろしいですか？\nテスト発行番号の重複チェック履歴は保持されます。')) return;
         try {
           window.localStorage.setItem(TEST_ISSUED_BASES_KEY, JSON.stringify({
             bases: Array.from(testIssuedBases),
@@ -1196,6 +1248,16 @@
       historySearch.addEventListener('input', renderIssuanceHistory);
       testHistorySearch.addEventListener('input', renderTestIssuanceHistory);
       historyDialogSearch.addEventListener('input', renderHistoryDialog);
+      deleteConfirmOk.addEventListener('click', function () {
+        finishDeleteConfirmation(true);
+      });
+      deleteConfirmCancel.addEventListener('click', function () {
+        finishDeleteConfirmation(false);
+      });
+      deleteConfirmDialog.addEventListener('cancel', function (event) {
+        event.preventDefault();
+        finishDeleteConfirmation(false);
+      });
       deleteSelectedRecordsButton.addEventListener('click', function () {
         deleteSelectedIssuanceRecords(false);
       });
