@@ -36,7 +36,7 @@ function jsonResponse(body, status = 200, corsOrigin) {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
       'Access-Control-Allow-Origin': corsOrigin,
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type',
       'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
       'X-Content-Type-Options': 'nosniff'
     }
@@ -258,6 +258,198 @@ async function rateLimit(request, env) {
   return true;
 }
 
+const MAX_GIFT_RECORDS = 2000;
+const MAX_GIFT_STATE_BYTES = 900000;
+
+function emptyGiftHistoryState() {
+  return {
+    production: { bases: [], records: [] },
+    test: { bases: [], records: [] },
+    confirmationNumbers: []
+  };
+}
+
+function giftHistoryError(status, message) {
+  return Object.assign(new Error(message), { status });
+}
+
+function isGiftUrl(value, pathname) {
+  try {
+    const url = new URL(value);
+    return url.origin === 'https://toyotsuspa-coder.github.io' && url.pathname === pathname;
+  } catch (error) {
+    return false;
+  }
+}
+
+function isValidGiftRecord(record) {
+  return Boolean(record &&
+    typeof record.purchaserSurname === 'string' && record.purchaserSurname.length <= 60 &&
+    typeof record.purchaserGivenName === 'string' && record.purchaserGivenName.length <= 60 &&
+    /^\d{1,8}$/.test(String(record.amount)) &&
+    isValidDate(record.purchaseDate) &&
+    isValidDate(record.expirationDate) &&
+    typeof record.baseCode === 'string' && /^[A-Z0-9-]{1,28}$/.test(record.baseCode) &&
+    /^\d{4}$/.test(record.confirmationNumber) &&
+    record.recipientShortCode === `${record.confirmationNumber}A` &&
+    record.senderShortCode === `${record.confirmationNumber}B` &&
+    typeof record.recipientCode === 'string' && record.recipientCode.length <= 80 &&
+    typeof record.senderCode === 'string' && record.senderCode.length <= 80 &&
+    typeof record.recipientUrl === 'string' && record.recipientUrl.length <= 2048 &&
+    isGiftUrl(record.recipientUrl, '/iyashiHP/ticket.html') &&
+    typeof record.senderCouponUrl === 'string' && record.senderCouponUrl.length <= 2048 &&
+    isGiftUrl(record.senderCouponUrl, '/iyashiHP/sender-coupon.html'));
+}
+
+function normalizeGiftDataset(dataset) {
+  if (!dataset || !Array.isArray(dataset.bases) || !Array.isArray(dataset.records) ||
+      dataset.bases.length > 10000 || dataset.records.length > MAX_GIFT_RECORDS ||
+      !dataset.bases.every((base) => typeof base === 'string' && /^[A-Z0-9-]{1,28}$/.test(base)) ||
+      !dataset.records.every(isValidGiftRecord)) {
+    throw giftHistoryError(400, '履歴データの形式が正しくありません');
+  }
+  const records = Array.from(new Map(dataset.records.map((record) => [record.baseCode, record])).values());
+  const bases = new Set(dataset.bases);
+  records.forEach((record) => bases.add(record.baseCode));
+  return { bases: Array.from(bases), records };
+}
+
+function normalizeGiftHistoryState(state) {
+  if (!state || !Array.isArray(state.confirmationNumbers) ||
+      state.confirmationNumbers.length > 9000 ||
+      !state.confirmationNumbers.every((number) => typeof number === 'string' && /^\d{4}$/.test(number))) {
+    throw giftHistoryError(400, '履歴データの形式が正しくありません');
+  }
+  const normalized = {
+    production: normalizeGiftDataset(state.production),
+    test: normalizeGiftDataset(state.test),
+    confirmationNumbers: Array.from(new Set(state.confirmationNumbers))
+  };
+  normalized.production.records.concat(normalized.test.records).forEach((record) => {
+    if (!normalized.confirmationNumbers.includes(record.confirmationNumber)) {
+      normalized.confirmationNumbers.push(record.confirmationNumber);
+    }
+  });
+  return normalized;
+}
+
+function mergeGiftDatasets(current, incoming) {
+  const records = new Map(current.records.map((record) => [record.baseCode, record]));
+  incoming.records.forEach((record) => {
+    if (!records.has(record.baseCode)) records.set(record.baseCode, record);
+  });
+  const bases = new Set(current.bases);
+  incoming.bases.forEach((base) => bases.add(base));
+  return normalizeGiftDataset({
+    bases: Array.from(bases),
+    records: Array.from(records.values())
+  });
+}
+
+function mergeGiftHistoryStates(current, incoming) {
+  const merged = normalizeGiftHistoryState({
+    production: mergeGiftDatasets(current.production, incoming.production),
+    test: mergeGiftDatasets(current.test, incoming.test),
+    confirmationNumbers: current.confirmationNumbers.concat(incoming.confirmationNumbers)
+  });
+  if (merged.production.bases.length > 10000 || merged.test.bases.length > 10000) {
+    throw giftHistoryError(413, '共有できる発行履歴の上限を超えています');
+  }
+  if (JSON.stringify(merged).length > MAX_GIFT_STATE_BYTES) {
+    throw giftHistoryError(413, '共有できる履歴データの容量を超えています');
+  }
+  return merged;
+}
+
+function giftHistoryResponse(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+  });
+}
+
+export class GiftRecords {
+  constructor(ctx) {
+    this.ctx = ctx;
+  }
+
+  async fetch(request) {
+    if (request.method === 'GET') {
+      const state = await this.ctx.storage.get('history') || emptyGiftHistoryState();
+      return giftHistoryResponse({ state });
+    }
+    if (request.method !== 'POST') {
+      return giftHistoryResponse({ message: 'Method Not Allowed' }, 405);
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch (error) {
+      return giftHistoryResponse({ message: 'JSONリクエストが不正です' }, 400);
+    }
+
+    try {
+      const result = await this.ctx.storage.transaction(async (transaction) => {
+        const current = await transaction.get('history') || emptyGiftHistoryState();
+        let next;
+        if (body.action === 'bootstrap') {
+          next = mergeGiftHistoryStates(current, normalizeGiftHistoryState(body.state));
+        } else if (body.action === 'issue') {
+          if (typeof body.isTest !== 'boolean' || !isValidGiftRecord(body.record)) {
+            throw giftHistoryError(400, '発行記録の形式が正しくありません');
+          }
+          next = normalizeGiftHistoryState(current);
+          const dataset = body.isTest ? next.test : next.production;
+          if (dataset.bases.includes(body.record.baseCode)) {
+            throw giftHistoryError(409, 'この発行番号は共有履歴ですでに使用されています。履歴を同期してから再発行してください。');
+          }
+          if (dataset.records.length >= MAX_GIFT_RECORDS || dataset.bases.length >= 10000) {
+            throw giftHistoryError(413, '共有できる発行履歴の上限を超えています');
+          }
+          if (next.confirmationNumbers.length >= 9000) {
+            throw giftHistoryError(409, '短いコードをすべて使用済みです。新しいコードを発行できません。');
+          }
+          if (next.confirmationNumbers.includes(body.record.confirmationNumber)) {
+            throw giftHistoryError(409, '短いコードが他の端末の履歴と重複しました。履歴を同期してから再発行してください。');
+          }
+          dataset.bases.push(body.record.baseCode);
+          dataset.records.push(body.record);
+          next.confirmationNumbers.push(body.record.confirmationNumber);
+        } else if (body.action === 'deleteSelected') {
+          if (!['production', 'test'].includes(body.dataset) ||
+              !Array.isArray(body.baseCodes) ||
+              !body.baseCodes.every((base) => typeof base === 'string')) {
+            throw giftHistoryError(400, '削除対象の指定が不正です');
+          }
+          next = normalizeGiftHistoryState(current);
+          const selected = new Set(body.baseCodes);
+          next[body.dataset].records = next[body.dataset].records.filter((record) => !selected.has(record.baseCode));
+        } else if (body.action === 'clearRecords') {
+          if (!['production', 'test'].includes(body.dataset)) {
+            throw giftHistoryError(400, '削除対象の指定が不正です');
+          }
+          next = normalizeGiftHistoryState(current);
+          next[body.dataset].records = [];
+        } else {
+          throw giftHistoryError(400, '同期操作が不正です');
+        }
+
+        if (JSON.stringify(next).length > MAX_GIFT_STATE_BYTES) {
+          throw giftHistoryError(413, '共有できる履歴データの容量を超えています');
+        }
+        await transaction.put('history', next);
+        return { state: next };
+      });
+      return giftHistoryResponse(result);
+    } catch (error) {
+      return giftHistoryResponse({
+        message: error.message || '共有履歴を保存できませんでした'
+      }, error.status || 500);
+    }
+  }
+}
+
 export default {
   async fetch(request, env) {
     const origin = corsOrigin(request, env);
@@ -267,7 +459,7 @@ export default {
         status: 204,
         headers: {
           'Access-Control-Allow-Origin': origin,
-          'Access-Control-Allow-Headers': 'Content-Type',
+          'Access-Control-Allow-Headers': 'Authorization, Content-Type',
           'Access-Control-Allow-Methods': 'GET,POST,OPTIONS'
         }
       });
@@ -278,6 +470,40 @@ export default {
     try {
       if (!await rateLimit(request, env) && url.pathname.startsWith('/api/')) {
         return jsonResponse({ ok: false, message: 'リクエストが多すぎます。しばらくしてからお試しください。' }, 429, origin);
+      }
+
+      if (url.pathname === '/api/gift/records') {
+        if (request.method !== 'GET' && request.method !== 'POST') {
+          return jsonResponse({ message: 'Method Not Allowed' }, 405, origin);
+        }
+        if (!env.GIFT_RECORDS || !env.GIFT_SYNC_PASSWORD || env.GIFT_SYNC_PASSWORD.length < 32) {
+          return jsonResponse({ message: 'ギフト履歴同期が設定されていません' }, 503, origin);
+        }
+        const expectedAuthorization = 'Bearer ' + env.GIFT_SYNC_PASSWORD;
+        const providedAuthorization = request.headers.get('Authorization') || '';
+        let authorized = providedAuthorization.length === expectedAuthorization.length;
+        for (let index = 0; index < Math.min(providedAuthorization.length, expectedAuthorization.length); index += 1) {
+          if (providedAuthorization.charCodeAt(index) !== expectedAuthorization.charCodeAt(index)) authorized = false;
+        }
+        if (!authorized) {
+          return jsonResponse({ message: '共有パスワードが違います' }, 401, origin);
+        }
+        let body;
+        if (request.method === 'POST') {
+          body = await request.text();
+          if (body.length > MAX_GIFT_STATE_BYTES) {
+            return jsonResponse({ message: '履歴データの容量が上限を超えています' }, 413, origin);
+          }
+        }
+        const durableObjectId = env.GIFT_RECORDS.idFromName('shared-gift-history');
+        const durableObject = env.GIFT_RECORDS.get(durableObjectId);
+        const internalRequest = new Request('https://gift-history.internal/records', {
+          method: request.method,
+          body: request.method === 'POST' ? body : undefined,
+          headers: request.method === 'POST' ? { 'Content-Type': 'application/json' } : undefined
+        });
+        const response = await durableObject.fetch(internalRequest);
+        return jsonResponse(await response.json(), response.status, origin);
       }
 
       if (request.method === 'GET' && url.pathname === '/api/services') {
@@ -400,6 +626,9 @@ export default {
 
       return jsonResponse({ ok: false, message: 'Not Found' }, 404, origin);
     } catch (error) {
+      if (url.pathname === '/api/gift/records') {
+        return jsonResponse({ message: '共有履歴サーバーに接続できませんでした' }, 502, origin);
+      }
       if (error.status === 409) {
         return jsonResponse({ ok: false, message: '選択した時間枠は予約されました' }, 409, origin);
       }

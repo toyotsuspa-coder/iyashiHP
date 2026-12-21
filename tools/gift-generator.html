@@ -153,6 +153,8 @@
     .history-tab { min-height: 42px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--navy); font-weight: 700; cursor: pointer; }
     .history-tab.is-active { border-color: var(--navy); background: var(--navy); color: var(--paper); }
     .history-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .gift-sync-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+    .gift-sync-controls .field { flex: 1 1 240px; }
     [hidden] { display: none !important; }
     .footer-note { margin: 18px 0 0; color: rgba(255,253,249,.72); font-size: .8rem; text-align: center; }
 
@@ -179,7 +181,7 @@
 
     <details class="staff-warning">
       <summary>スタッフ専用｜URL共有禁止（注意事項）</summary>
-      <p>ログイン制限はありません。発行履歴と重複チェックはこのブラウザー内で行い、別の端末とは共有しません。CSVは安全に保管してください。</p>
+      <p>この発行ページ自体には閲覧制限がありません。履歴同期にはWorkerの共有パスワードが必要です。URLとパスワードはスタッフ以外に共有せず、CSVも安全に保管してください。</p>
     </details>
 
     <section class="panel guide-panel" aria-labelledby="guideHeading">
@@ -256,6 +258,19 @@
         </div>
       </div>
     </form>
+
+    <section class="panel" aria-labelledby="giftSyncHeading">
+      <h2 id="giftSyncHeading">発行履歴の端末間同期</h2>
+      <p class="help">本番・テスト履歴を共有します。Cloudflare Workerに設定した共有パスワードを入力し、「履歴を同期」を押してください。</p>
+      <div class="gift-sync-controls">
+        <div class="field">
+          <label for="giftSyncPassword">共有パスワード</label>
+          <input id="giftSyncPassword" type="password" autocomplete="current-password">
+        </div>
+        <button class="button button--secondary button--small" id="syncGiftHistory" type="button">履歴を同期</button>
+      </div>
+      <p class="status" id="giftSyncStatus" role="status" aria-live="polite"></p>
+    </section>
 
     <section class="panel" id="generatedResult" aria-labelledby="resultHeading" hidden>
       <h2 id="resultHeading">発行結果</h2>
@@ -342,7 +357,7 @@
         </table>
       </div>
       <p class="history-empty" id="historyEmpty" hidden>該当する発行記録はありません。</p>
-      <p class="help">一覧はこのブラウザーに保存されます。「本番・テストを抽出」で両方の記録をスプレッドシート用CSVに一括書き出せます。別端末とは同期されません。</p>
+      <p class="help">同期設定後は共有履歴にも保存されます。「本番・テストを抽出」で両方の記録をCSVに書き出せます。</p>
     </section>
 
     <section class="panel" id="testIssuanceHistoryPanel" aria-labelledby="testIssuanceHistoryHeading" hidden>
@@ -374,7 +389,7 @@
           <tbody id="testIssuanceHistoryBody"></tbody>
         </table>
       </div>
-      <p class="help">テスト用にこのブラウザー内へ保存。本番の発行履歴・番号とは別管理です。</p>
+      <p class="help">テスト用の記録・番号は、本番の発行履歴とは別に管理されます。</p>
     </section>
 
     <dialog class="history-dialog" id="historyDialog" aria-labelledby="historyDialogHeading">
@@ -413,7 +428,7 @@
       </div>
     </dialog>
 
-    <p class="footer-note">コードはこのブラウザーの発行履歴で重複チェックし、発行後はCSVを保管してください。</p>
+    <p class="footer-note">コードは発行履歴で重複チェックし、発行後はCSVを保管してください。</p>
   </main>
 
   <script>
@@ -422,9 +437,11 @@
 
       var TICKET_BASE_URL = 'https://toyotsuspa-coder.github.io/iyashiHP/ticket.html';
       var SENDER_COUPON_BASE_URL = 'https://toyotsuspa-coder.github.io/iyashiHP/sender-coupon.html';
+      var GIFT_SYNC_API_BASE = 'https://YOUR-WORKER-SUBDOMAIN.workers.dev';
       var ISSUED_BASES_KEY = 'iyashi_gift_generator_issued_bases';
       var TEST_ISSUED_BASES_KEY = 'iyashi_gift_generator_test_issued_bases';
       var CONFIRMATION_NUMBERS_KEY = 'iyashi_gift_confirmation_numbers';
+      var GIFT_SYNC_BOOTSTRAP_KEY = 'iyashi_gift_sync_bootstrapped';
       var SQUARE_BOOKING_URL = 'https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services';
       var RANDOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       var form = document.getElementById('giftGeneratorForm');
@@ -437,6 +454,9 @@
       var issueButton = document.getElementById('issueGift');
       var testIssueButton = document.getElementById('testIssueGift');
       var formStatus = document.getElementById('formStatus');
+      var giftSyncPasswordInput = document.getElementById('giftSyncPassword');
+      var giftSyncStatus = document.getElementById('giftSyncStatus');
+      var syncGiftHistoryButton = document.getElementById('syncGiftHistory');
       var resultPanel = document.getElementById('generatedResult');
       var resultHeading = document.getElementById('resultHeading');
       var resultModeNote = document.getElementById('resultModeNote');
@@ -468,6 +488,8 @@
       var testStorageAvailable = true;
       var selectedIssuanceBases = new Set();
       var selectedTestIssuanceBases = new Set();
+      var giftSyncPassword = '';
+      var giftSyncConnected = false;
       var openHistoryDialogButton = document.getElementById('openHistoryDialog');
       var historyDialog = document.getElementById('historyDialog');
       var closeHistoryDialogButton = document.getElementById('closeHistoryDialog');
@@ -484,6 +506,153 @@
         element.textContent = message;
         if (isError) element.setAttribute('data-error', 'true');
         else element.removeAttribute('data-error');
+      }
+
+      function isGiftSyncConfigured() {
+        return GIFT_SYNC_API_BASE.indexOf('YOUR-WORKER-SUBDOMAIN') === -1;
+      }
+
+      function getLocalGiftHistoryState() {
+        return {
+          production: { bases: Array.from(issuedBases), records: issuanceRecords },
+          test: { bases: Array.from(testIssuedBases), records: testIssuanceRecords },
+          confirmationNumbers: Array.from(usedConfirmationNumbers)
+        };
+      }
+
+      function saveLocalGiftHistoryState(state) {
+        var localSaved = true;
+        issuedBases = new Set(state.production.bases);
+        issuanceRecords = state.production.records;
+        testIssuedBases = new Set(state.test.bases);
+        testIssuanceRecords = state.test.records;
+        usedConfirmationNumbers = new Set(state.confirmationNumbers);
+        confirmationNumberHistoryLoaded = true;
+        try {
+          window.localStorage.setItem(ISSUED_BASES_KEY, JSON.stringify({
+            bases: state.production.bases,
+            records: state.production.records
+          }));
+          window.localStorage.setItem(TEST_ISSUED_BASES_KEY, JSON.stringify({
+            bases: state.test.bases,
+            records: state.test.records
+          }));
+          persistConfirmationNumberHistory();
+        } catch (error) {
+          localSaved = false;
+          showStatus(giftSyncStatus, '共有履歴は同期しましたが、この端末の保存領域にも書き込めませんでした。', true);
+        }
+        renderIssuanceHistory();
+        renderTestIssuanceHistory();
+        return localSaved;
+      }
+
+      function validateGiftHistoryState(state) {
+        return Boolean(state &&
+          state.production && Array.isArray(state.production.bases) &&
+          Array.isArray(state.production.records) &&
+          state.test && Array.isArray(state.test.bases) &&
+          Array.isArray(state.test.records) &&
+          Array.isArray(state.confirmationNumbers) &&
+          state.production.bases.every(function (base) { return typeof base === 'string'; }) &&
+          state.test.bases.every(function (base) { return typeof base === 'string'; }) &&
+          state.production.records.every(isValidIssuanceRecord) &&
+          state.test.records.every(isValidIssuanceRecord) &&
+          state.confirmationNumbers.every(function (number) { return /^\d{4}$/.test(number); }));
+      }
+
+      async function giftSyncRequest(method, payload) {
+        if (!isGiftSyncConfigured()) {
+          throw new Error('同期WorkerのURLが未設定です。設定手順を確認してください。');
+        }
+        if (giftSyncPasswordInput.value) {
+          giftSyncPassword = giftSyncPasswordInput.value;
+        }
+        if (!giftSyncPassword) {
+          throw new Error('共有パスワードを入力してください。');
+        }
+        var options = {
+          method: method,
+          headers: { Authorization: 'Bearer ' + giftSyncPassword },
+          cache: 'no-store'
+        };
+        if (payload) {
+          options.headers['Content-Type'] = 'application/json';
+          options.body = JSON.stringify(payload);
+        }
+        var response;
+        try {
+          response = await window.fetch(GIFT_SYNC_API_BASE + '/api/gift/records', options);
+        } catch (error) {
+          throw new Error('同期サーバーに接続できません。Worker URLと通信状態を確認してください。');
+        }
+        var result;
+        try {
+          result = await response.json();
+        } catch (error) {
+          throw new Error('同期サーバーから正しい応答を受け取れませんでした。');
+        }
+        if (response.status === 401) {
+          giftSyncPassword = '';
+          giftSyncPasswordInput.value = '';
+          throw new Error('共有パスワードが違います。');
+        }
+        if (!response.ok) {
+          throw new Error(result.message || '共有履歴を同期できませんでした。');
+        }
+        if (!validateGiftHistoryState(result.state)) {
+          throw new Error('共有履歴の形式が正しくありません。');
+        }
+        return result.state;
+      }
+
+      async function syncGiftHistory() {
+        if (!isGiftSyncConfigured()) {
+          showStatus(giftSyncStatus, '同期WorkerのURLが未設定です。設定後に利用できます。', true);
+          return;
+        }
+        if (!issuanceStorageAvailable || !testStorageAvailable) {
+          showStatus(giftSyncStatus, '端末内の履歴を正しく読み込めないため同期できません。履歴を確認できるブラウザーで再度お試しください。', true);
+          return;
+        }
+        try {
+          var state;
+          if (window.localStorage.getItem(GIFT_SYNC_BOOTSTRAP_KEY) !== '1') {
+            state = await giftSyncRequest('POST', {
+              action: 'bootstrap',
+              state: getLocalGiftHistoryState()
+            });
+            window.localStorage.setItem(GIFT_SYNC_BOOTSTRAP_KEY, '1');
+          } else {
+            state = await giftSyncRequest('GET');
+          }
+          giftSyncConnected = true;
+          var localSaved = saveLocalGiftHistoryState(state);
+          giftSyncPasswordInput.value = '';
+          showStatus(giftSyncStatus,
+            localSaved
+              ? '共有履歴と同期しました。本番 ' + issuanceRecords.length + '件、テスト ' + testIssuanceRecords.length + '件。'
+              : '共有履歴は同期しましたが、この端末の保存領域にも書き込めませんでした。',
+            !localSaved);
+        } catch (error) {
+          giftSyncConnected = false;
+          showStatus(giftSyncStatus, error.message || '共有履歴を同期できませんでした。', true);
+        }
+      }
+
+      async function refreshSharedGiftHistory() {
+        if (!giftSyncConnected) return;
+        try {
+          var localSaved = saveLocalGiftHistoryState(await giftSyncRequest('GET'));
+          showStatus(giftSyncStatus,
+            localSaved
+              ? '共有履歴を更新しました。本番 ' + issuanceRecords.length + '件、テスト ' + testIssuanceRecords.length + '件。'
+              : '共有履歴は更新しましたが、この端末の保存領域にも書き込めませんでした。',
+            !localSaved);
+        } catch (error) {
+          giftSyncConnected = false;
+          showStatus(giftSyncStatus, error.message || '共有履歴を更新できませんでした。', true);
+        }
       }
 
       function getLocalDateString(date) {
@@ -681,7 +850,7 @@
         var visibleCount = issuanceRecords.filter(function (record) {
           return recordMatchesSearch(record, historySearch.value);
         }).length;
-        historyCount.textContent = visibleCount + '件 / ' + issuanceRecords.length + '件（このブラウザーに保存）';
+        historyCount.textContent = visibleCount + '件 / ' + issuanceRecords.length + '件（' + (giftSyncConnected ? '共有履歴' : 'このブラウザーに保存') + '）';
         historyEmpty.hidden = visibleCount !== 0;
         exportRecordsButton.disabled = issuanceRecords.length === 0;
         exportAllRecordsButton.disabled = issuanceRecords.length === 0 && testIssuanceRecords.length === 0;
@@ -702,7 +871,7 @@
         var visibleCount = testIssuanceRecords.filter(function (record) {
           return recordMatchesSearch(record, testHistorySearch.value);
         }).length;
-        testHistoryCount.textContent = visibleCount + '件 / ' + testIssuanceRecords.length + '件（テスト用に保存）';
+        testHistoryCount.textContent = visibleCount + '件 / ' + testIssuanceRecords.length + '件（' + (giftSyncConnected ? '共有履歴' : 'テスト用に保存') + '）';
         exportTestRecordsButton.disabled = testIssuanceRecords.length === 0;
         exportAllRecordsButton.disabled = issuanceRecords.length === 0 && testIssuanceRecords.length === 0;
         clearTestRecordsButton.disabled = testIssuanceRecords.length === 0;
@@ -809,14 +978,51 @@
         return candidate;
       }
 
-      function saveIssuanceRecord(baseCode, record, isTest) {
+      async function saveIssuanceRecord(baseCode, record, isTest) {
         var bases = isTest ? testIssuedBases : issuedBases;
         var records = isTest ? testIssuanceRecords : issuanceRecords;
         var storageKey = isTest ? TEST_ISSUED_BASES_KEY : ISSUED_BASES_KEY;
         if (isTest ? !testStorageAvailable : !issuanceStorageAvailable) return false;
         if (bases.has(baseCode)) {
-          showStatus(formStatus, 'このベース番号はこのブラウザーですでに発行済みです。別の番号を入力してください。', true);
+          showStatus(formStatus, giftSyncConnected
+            ? 'このベース番号は共有履歴ですでに発行済みです。別の番号を入力してください。'
+            : 'このベース番号はこのブラウザーですでに発行済みです。別の番号を入力してください。', true);
           return false;
+        }
+        if (isGiftSyncConfigured() && !giftSyncConnected) {
+          showStatus(formStatus, '共有履歴を同期してから発行してください。', true);
+          return false;
+        }
+        if (giftSyncConnected) {
+          try {
+            var sharedState = await giftSyncRequest('POST', {
+              action: 'issue',
+              isTest: isTest,
+              record: record
+            });
+            saveLocalGiftHistoryState(sharedState);
+            return true;
+          } catch (error) {
+            var message = error.message || '共有履歴に保存できなかったため発行しませんでした。';
+            try {
+              var latestState = await giftSyncRequest('GET');
+              giftSyncConnected = true;
+              var latestRecords = isTest ? latestState.test.records : latestState.production.records;
+              var savedRecord = latestRecords.find(function (item) {
+                return item.baseCode === record.baseCode &&
+                  item.confirmationNumber === record.confirmationNumber &&
+                  item.recipientCode === record.recipientCode &&
+                  item.senderCode === record.senderCode;
+              });
+              saveLocalGiftHistoryState(latestState);
+              if (savedRecord) return true;
+            } catch (refreshError) {
+              giftSyncConnected = false;
+              message += ' サーバー上の保存結果を確認できません。履歴を再同期してください。';
+            }
+            showStatus(formStatus, message, true);
+            return false;
+          }
         }
         var nextBases = Array.from(bases);
         nextBases.push(baseCode);
@@ -1028,15 +1234,36 @@
         historyDialogExportAll.disabled = issuanceRecords.length === 0 && testIssuanceRecords.length === 0;
       }
 
-      function deleteSelectedIssuanceRecords(isTest) {
+      async function deleteSelectedIssuanceRecords(isTest) {
         var records = isTest ? testIssuanceRecords : issuanceRecords;
         var selectedBases = isTest ? selectedTestIssuanceBases : selectedIssuanceBases;
         var storageKey = isTest ? TEST_ISSUED_BASES_KEY : ISSUED_BASES_KEY;
         var bases = isTest ? testIssuedBases : issuedBases;
         if (selectedBases.size === 0) return;
+        if (isGiftSyncConfigured() && !giftSyncConnected) {
+          showStatus(formStatus, '共有履歴を同期してから削除してください。', true);
+          return;
+        }
         var count = selectedBases.size;
         var label = isTest ? 'テスト発行記録' : '本番の発行記録';
         if (!window.confirm(label + 'を選択中の' + count + '件削除しますか？発行済み番号の重複チェック履歴は保持されます。')) return;
+        if (giftSyncConnected) {
+          try {
+            var sharedState = await giftSyncRequest('POST', {
+              action: 'deleteSelected',
+              dataset: isTest ? 'test' : 'production',
+              baseCodes: Array.from(selectedBases)
+            });
+            saveLocalGiftHistoryState(sharedState);
+            if (isTest) selectedTestIssuanceBases = new Set();
+            else selectedIssuanceBases = new Set();
+            showStatus(formStatus, '選択した' + label + 'を' + count + '件削除しました。発行済み番号の重複チェック履歴は残っています。', false);
+          } catch (error) {
+            giftSyncConnected = false;
+            showStatus(formStatus, error.message || '共有履歴から選択した記録を削除できませんでした。', true);
+          }
+          return;
+        }
         var nextRecords = records.filter(function (record) {
           return !selectedBases.has(record.baseCode);
         });
@@ -1061,9 +1288,26 @@
         showStatus(formStatus, '選択した' + label + 'を' + count + '件削除しました。発行済み番号の重複チェック履歴は残っています。', false);
       }
 
-      function clearPurchaserRecords() {
+      async function clearPurchaserRecords() {
         if (issuanceRecords.length === 0) return;
-        if (!window.confirm('購入者名を含む発行記録をこのブラウザーから削除しますか？発行済み番号の重複チェック履歴は保持されます。')) return;
+        if (isGiftSyncConfigured() && !giftSyncConnected) {
+          showStatus(formStatus, '共有履歴を同期してから削除してください。', true);
+          return;
+        }
+        if (!window.confirm((giftSyncConnected ? '購入者名を含む発行記録を共有履歴から' : '購入者名を含む発行記録をこのブラウザーから') + '削除しますか？発行済み番号の重複チェック履歴は保持されます。')) return;
+        if (giftSyncConnected) {
+          try {
+            saveLocalGiftHistoryState(await giftSyncRequest('POST', {
+              action: 'clearRecords',
+              dataset: 'production'
+            }));
+            showStatus(formStatus, '購入者一覧を共有履歴から削除しました。発行済み番号の重複チェック履歴は残っています。', false);
+          } catch (error) {
+            giftSyncConnected = false;
+            showStatus(formStatus, error.message || '共有履歴から購入者一覧を削除できませんでした。', true);
+          }
+          return;
+        }
         try {
           window.localStorage.setItem(ISSUED_BASES_KEY, JSON.stringify({
             bases: Array.from(issuedBases),
@@ -1078,9 +1322,26 @@
         showStatus(formStatus, '購入者一覧を削除しました。発行済み番号の重複チェック履歴は残っています。', false);
       }
 
-      function clearTestIssuanceRecords() {
+      async function clearTestIssuanceRecords() {
         if (testIssuanceRecords.length === 0) return;
+        if (isGiftSyncConfigured() && !giftSyncConnected) {
+          showStatus(formStatus, '共有履歴を同期してから削除してください。', true);
+          return;
+        }
         if (!window.confirm('テスト記録がすべて削除されますがよろしいですか？テスト発行番号の重複チェック履歴は保持されます。')) return;
+        if (giftSyncConnected) {
+          try {
+            saveLocalGiftHistoryState(await giftSyncRequest('POST', {
+              action: 'clearRecords',
+              dataset: 'test'
+            }));
+            showStatus(formStatus, 'テスト記録を共有履歴から削除しました。テスト番号の重複チェック履歴は残っています。', false);
+          } catch (error) {
+            giftSyncConnected = false;
+            showStatus(formStatus, error.message || '共有履歴からテスト記録を削除できませんでした。', true);
+          }
+          return;
+        }
         try {
           window.localStorage.setItem(TEST_ISSUED_BASES_KEY, JSON.stringify({
             bases: Array.from(testIssuedBases),
@@ -1222,6 +1483,7 @@
       });
       clearRecordsButton.addEventListener('click', clearPurchaserRecords);
       clearTestRecordsButton.addEventListener('click', clearTestIssuanceRecords);
+      syncGiftHistoryButton.addEventListener('click', syncGiftHistory);
 
       purchaseDateInput.addEventListener('change', function () {
         if (!parseLocalDate(purchaseDateInput.value)) {
@@ -1237,12 +1499,16 @@
         }
       });
 
-      function handleIssue(isTest, event) {
+      async function handleIssue(isTest, event) {
         if (event) event.preventDefault();
         resultPanel.hidden = true;
         resultHeading.textContent = isTest ? 'テスト発行結果' : '発行結果';
         resultModeNote.hidden = true;
         showStatus(formStatus, '', false);
+        if (isGiftSyncConfigured() && !giftSyncConnected) {
+          showStatus(formStatus, '発行前に共有履歴を同期してください。', true);
+          return;
+        }
         if (isTest) {
           loadTestIssuanceHistory();
           if (!testStorageAvailable) return;
@@ -1345,7 +1611,7 @@
           senderCode: senderCode,
           senderCouponUrl: senderCouponUrl.href
         };
-        if (!saveIssuanceRecord(baseCode, issuanceRecord, isTest)) return;
+        if (!await saveIssuanceRecord(baseCode, issuanceRecord, isTest)) return;
 
         document.getElementById('purchaserNameOutput').value = purchaserSurname + ' ' + purchaserGivenName;
         document.getElementById('recipientCode').value = recipientShortCode;
@@ -1411,6 +1677,12 @@
 
       loadSettingsAndHistory();
       loadTestIssuanceHistory();
+      showStatus(giftSyncStatus, isGiftSyncConfigured()
+        ? '共有パスワードを入力して「履歴を同期」を押してください。'
+        : '同期WorkerのURLが未設定です。設定後に利用できます。', !isGiftSyncConfigured());
+
+      window.addEventListener('focus', refreshSharedGiftHistory);
+      window.setInterval(refreshSharedGiftHistory, 30000);
 
       var today = getLocalDateString(new Date());
       purchaseDateInput.value = today;

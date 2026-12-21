@@ -37,6 +37,16 @@ Access TokenをCloudflare Secretへ登録します。
 npx wrangler secret put SQUARE_ACCESS_TOKEN --config workers/iyasis-booking-api/wrangler.toml
 ```
 
+ギフト発行履歴の端末間同期には、同じWorker上のDurable Objectと共有パスワードを使用します。`wrangler.toml`にはDurable Objectのbindingとmigrationを追加済みです。共有パスワードは32文字以上のランダムな値を設定し、ソースコードやチャットには貼り付けないでください。
+
+```powershell
+npx wrangler secret put GIFT_SYNC_PASSWORD --config workers/iyasis-booking-api/wrangler.toml
+```
+
+`tools/gift-generator.html`の`GIFT_SYNC_API_BASE`を、デプロイしたWorkerのURLに設定します。URLと共有パスワードは両方の端末で同じものを使用します。Workerをデプロイし、GitHub PagesへHTMLを公開した後、各端末でギフト発行ツールを開き、共有パスワードを入力して「履歴を同期」を押してください。初回同期では各端末の既存履歴を共有履歴へ取り込みます。発行・削除には同期接続が必要です。
+
+共有履歴には購入者名・券コードが保存されます。パスワードを知る人だけがAPIを利用できるようにし、定期的にCSVも保管してください。
+
 TEAM_MEMBER_IDを固定する場合だけ、任意で設定します。空いているスタッフなら誰でもよい場合は設定しません。
 
 ```toml

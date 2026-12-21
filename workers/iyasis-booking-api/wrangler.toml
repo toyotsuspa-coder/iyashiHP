@@ -8,3 +8,11 @@ LOCATION_ID = "LG53TFRM3KHG9"
 FOOT80_VARIATION_ID = "KNRVRECUKLIACVTRGYYYDC4X"
 SQUARE_API_VERSION = "YOUR_SQUARE_API_VERSION"
 SQUARE_API_BASE_URL = "https://connect.squareup.com"
+
+[[durable_objects.bindings]]
+name = "GIFT_RECORDS"
+class_name = "GiftRecords"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GiftRecords"]
