@@ -1080,7 +1080,7 @@
 
       function clearTestIssuanceRecords() {
         if (testIssuanceRecords.length === 0) return;
-        if (!window.confirm('テスト発行記録を削除しますか？テスト発行番号の重複チェック履歴は保持されます。')) return;
+        if (!window.confirm('テスト記録がすべて削除されますがよろしいですか？テスト発行番号の重複チェック履歴は保持されます。')) return;
         try {
           window.localStorage.setItem(TEST_ISSUED_BASES_KEY, JSON.stringify({
             bases: Array.from(testIssuedBases),
