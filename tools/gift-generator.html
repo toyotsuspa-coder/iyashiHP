@@ -151,6 +151,11 @@
       white-space: nowrap;
     }
     .history-url:hover { color: var(--navy); }
+    .usage-status { display: inline-block; min-width: 64px; padding: 3px 8px; border-radius: 999px; background: #edf4e8; color: #526444; font-size: .78rem; font-weight: 700; text-align: center; white-space: nowrap; }
+    .usage-status.is-used { background: #f1dfd8; color: #9c3d30; }
+    .usage-action { min-height: 38px; padding: 6px 10px; border: 1px solid #9c3d30; border-radius: 999px; background: #fff; color: #9c3d30; font-size: .78rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+    .usage-action:hover { background: #fff4e8; }
+    .usage-action:disabled { border-color: #aaa39a; color: #aaa39a; cursor: not-allowed; }
     .history-table input[type="checkbox"] { width: 18px; min-height: 18px; padding: 0; accent-color: var(--gold); }
     .history-empty { margin: 16px 0 0; color: var(--muted); font-size: .9rem; }
     .history-dialog { width: min(960px, calc(100% - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); color: var(--ink); }
@@ -356,6 +361,7 @@
               <th scope="col">有効期限</th>
               <th scope="col">ギフトコード（受け取り主・A）</th>
               <th scope="col">お礼クーポンコード（購入者・B）</th>
+              <th scope="col">ギフト券・クーポン状態</th>
               <th scope="col">ギフトチケットURL（A）</th>
               <th scope="col">送り主様クーポンURL（B）</th>
             </tr>
@@ -389,6 +395,7 @@
               <th scope="col">有効期限</th>
               <th scope="col">ギフトコード（受け取り主・A）</th>
               <th scope="col">お礼クーポンコード（購入者・B）</th>
+              <th scope="col">ギフト券・クーポン状態</th>
               <th scope="col">ギフトチケットURL（A）</th>
               <th scope="col">送り主様クーポンURL（B）</th>
             </tr>
@@ -421,6 +428,7 @@
                 <th scope="col">有効期限</th>
                 <th scope="col">ギフトコード（受け取り主・A）</th>
                 <th scope="col">お礼クーポンコード（購入者・B）</th>
+                <th scope="col">ギフト券・クーポン状態</th>
                 <th scope="col">ギフトチケットURL（A）</th>
                 <th scope="col">送り主様クーポンURL（B）</th>
               </tr>
@@ -478,6 +486,8 @@
 
       var TICKET_BASE_URL = 'https://toyotsuspa-coder.github.io/iyashiHP/ticket.html';
       var SENDER_COUPON_BASE_URL = 'https://toyotsuspa-coder.github.io/iyashiHP/sender-coupon.html';
+      var GIFT_API_BASE_URL = 'https://iyasis-booking-api.workers.dev';
+      var GIFT_SYNC_PASSWORD_KEY = 'iyashi_gift_sync_password';
       var ISSUED_BASES_KEY = 'iyashi_gift_generator_issued_bases';
       var TEST_ISSUED_BASES_KEY = 'iyashi_gift_generator_test_issued_bases';
       var CONFIRMATION_NUMBERS_KEY = 'iyashi_gift_confirmation_numbers';
@@ -734,6 +744,64 @@
           record.recipientCode + ' ' + record.senderCode).toUpperCase().indexOf(term) !== -1;
       }
 
+      async function markRecordUsed(record, kind, isTest) {
+        var label = kind === 'gift' ? 'ギフト券' : 'お礼クーポン';
+        if (!window.confirm(label + 'を使用済みにしますか？\n\n本当に使用済みにしますか？')) return;
+
+        var apiUrl = window.localStorage.getItem('iyashi_gift_api_url') || GIFT_API_BASE_URL;
+        var password = window.sessionStorage.getItem(GIFT_SYNC_PASSWORD_KEY);
+        if (apiUrl.indexOf('YOUR-WORKER') !== -1 || apiUrl.indexOf('iyasis-booking-api.workers.dev') !== -1) {
+          var enteredUrl = window.prompt('ギフト状態を共有するWorkerのURLを入力してください（例：https://xxxx.workers.dev）');
+          if (!enteredUrl) return;
+          apiUrl = enteredUrl.replace(/\/$/, '');
+          window.localStorage.setItem('iyashi_gift_api_url', apiUrl);
+        }
+        if (!password) {
+          password = window.prompt(label + 'を使用済みにする共有パスワードを入力してください');
+          if (!password) return;
+        }
+
+        try {
+          var response = await fetch(apiUrl + '/api/gift/records', {
+            method: 'POST',
+            headers: {
+              'Authorization': 'Bearer ' + password,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              action: 'markUsed',
+              dataset: isTest ? 'test' : 'production',
+              baseCode: record.baseCode,
+              kind: kind,
+              usedAt: new Date().toISOString()
+            })
+          });
+          var data = await response.json();
+          if (!response.ok) {
+            if (response.status === 401) window.sessionStorage.removeItem(GIFT_SYNC_PASSWORD_KEY);
+            throw new Error(data.message || '使用済みにできませんでした');
+          }
+          window.sessionStorage.setItem(GIFT_SYNC_PASSWORD_KEY, password);
+          record[kind === 'gift' ? 'giftUsedAt' : 'couponUsedAt'] = data.state
+            ? (data.state[isTest ? 'test' : 'production'].records.find(function (item) {
+                return item.baseCode === record.baseCode;
+              })[kind === 'gift' ? 'giftUsedAt' : 'couponUsedAt'])
+            : new Date().toISOString();
+          var storageKey = isTest ? TEST_ISSUED_BASES_KEY : ISSUED_BASES_KEY;
+          var bases = isTest ? testIssuedBases : issuedBases;
+          var records = isTest ? testIssuanceRecords : issuanceRecords;
+          window.localStorage.setItem(storageKey, JSON.stringify({
+            bases: Array.from(bases),
+            records: records
+          }));
+          if (isTest) renderTestIssuanceHistory();
+          else renderIssuanceHistory();
+          showStatus(formStatus, label + 'を使用済みにしました。この券は無効になりました。', false);
+        } catch (error) {
+          showStatus(formStatus, error.message || label + 'を使用済みにできませんでした。', true);
+        }
+      }
+
       function renderIssuanceRows(records, body, selectedBases, isTest, search) {
         while (body.firstChild) body.removeChild(body.firstChild);
         records.slice().reverse().filter(function (record) {
@@ -767,6 +835,68 @@
             cell.textContent = value;
             row.appendChild(cell);
           });
+          var usageCell = document.createElement('td');
+          var giftStatus = document.createElement('span');
+          giftStatus.className = 'usage-status' + (record.giftUsedAt ? ' is-used' : '');
+          giftStatus.textContent = record.giftUsedAt ? 'ギフト券：使用済み' : 'ギフト券：未使用';
+          usageCell.appendChild(giftStatus);
+          usageCell.appendChild(document.createElement('br'));
+          var giftUseButton = document.createElement('button');
+          giftUseButton.type = 'button';
+          giftUseButton.className = 'usage-action';
+          giftUseButton.textContent = record.giftUsedAt ? 'ギフト券：使用済み' : 'ギフト券を使用する';
+          giftUseButton.disabled = Boolean(record.giftUsedAt);
+          giftUseButton.addEventListener('click', function () {
+            markRecordUsed(record, 'gift', !isProduction);
+          });
+          usageCell.appendChild(giftUseButton);
+          usageCell.appendChild(document.createElement('br'));
+          var couponStatus = document.createElement('span');
+          couponStatus.className = 'usage-status' + (record.couponUsedAt ? ' is-used' : '');
+          couponStatus.textContent = record.couponUsedAt ? 'クーポン：使用済み' : 'クーポン：未使用';
+          usageCell.appendChild(couponStatus);
+          usageCell.appendChild(document.createElement('br'));
+          var couponUseButton = document.createElement('button');
+          couponUseButton.type = 'button';
+          couponUseButton.className = 'usage-action';
+          couponUseButton.textContent = record.couponUsedAt ? 'クーポン：使用済み' : 'クーポンを使用する';
+          couponUseButton.disabled = Boolean(record.couponUsedAt);
+          couponUseButton.addEventListener('click', function () {
+            markRecordUsed(record, 'coupon', !isProduction);
+          });
+          usageCell.appendChild(couponUseButton);
+          row.appendChild(usageCell);
+          var usageCell = document.createElement('td');
+          var giftStatus = document.createElement('span');
+          giftStatus.className = 'usage-status' + (record.giftUsedAt ? ' is-used' : '');
+          giftStatus.textContent = record.giftUsedAt ? 'ギフト券：使用済み' : 'ギフト券：未使用';
+          usageCell.appendChild(giftStatus);
+          usageCell.appendChild(document.createElement('br'));
+          var giftUseButton = document.createElement('button');
+          giftUseButton.type = 'button';
+          giftUseButton.className = 'usage-action';
+          giftUseButton.textContent = record.giftUsedAt ? 'ギフト券：使用済み' : 'ギフト券を使用する';
+          giftUseButton.disabled = Boolean(record.giftUsedAt);
+          giftUseButton.addEventListener('click', function () {
+            markRecordUsed(record, 'gift', isTest);
+          });
+          usageCell.appendChild(giftUseButton);
+          usageCell.appendChild(document.createElement('br'));
+          var couponStatus = document.createElement('span');
+          couponStatus.className = 'usage-status' + (record.couponUsedAt ? ' is-used' : '');
+          couponStatus.textContent = record.couponUsedAt ? 'クーポン：使用済み' : 'クーポン：未使用';
+          usageCell.appendChild(couponStatus);
+          usageCell.appendChild(document.createElement('br'));
+          var couponUseButton = document.createElement('button');
+          couponUseButton.type = 'button';
+          couponUseButton.className = 'usage-action';
+          couponUseButton.textContent = record.couponUsedAt ? 'クーポン：使用済み' : 'クーポンを使用する';
+          couponUseButton.disabled = Boolean(record.couponUsedAt);
+          couponUseButton.addEventListener('click', function () {
+            markRecordUsed(record, 'coupon', isTest);
+          });
+          usageCell.appendChild(couponUseButton);
+          row.appendChild(usageCell);
           [
             { label: 'ギフトチケットURL（A）を開く', url: record.recipientUrl },
             { label: '送り主様クーポンURL（B）を開く', url: record.senderCouponUrl }
@@ -1558,10 +1688,13 @@
         ticketUrl.searchParams.set('shortCode', recipientShortCode);
         ticketUrl.searchParams.set('amount', amount);
         ticketUrl.searchParams.set('exp', expirationDateInput.value);
+        var giftApiUrl = window.localStorage.getItem('iyashi_gift_api_url');
+        if (giftApiUrl) ticketUrl.searchParams.set('api', giftApiUrl);
         var senderCouponUrl = new URL(SENDER_COUPON_BASE_URL);
         senderCouponUrl.searchParams.set('code', senderCode);
         senderCouponUrl.searchParams.set('shortCode', senderShortCode);
         senderCouponUrl.searchParams.set('exp', expirationDateInput.value);
+        if (giftApiUrl) senderCouponUrl.searchParams.set('api', giftApiUrl);
         var issuanceRecord = {
           purchaserSurname: purchaserSurname,
           purchaserGivenName: purchaserGivenName,

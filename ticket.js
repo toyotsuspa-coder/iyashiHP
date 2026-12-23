@@ -14,6 +14,8 @@
   var expirationDate = parseDate(expirationValue);
   var expirationWasSpecified = expirationValue !== null && expirationValue !== '';
   var squareBookingUrl = 'https://book.squareup.com/appointments/qrmx4sel5mvql1/location/LG53TFRM3KHG9/services/NNRXAP4BYMJNEOGXGNNG35J4';
+  var giftApiUrl = (params.get('api') || '').trim().replace(/\/$/, '');
+  var giftUsed = false;
 
   var ticket = document.querySelector('.gift-ticket');
   var ticketOverlay = document.getElementById('ticketOverlay');
@@ -76,6 +78,7 @@
 
   function getBlockedReason() {
     if (isSample) return '表示サンプルのため、予約・コピーはできません。';
+    if (giftUsed) return 'このギフト券は使用済みです。無効になっています。';
     if (!/^V\d+-[A-Z0-9-]+A$/.test(code) || !amount) return 'ギフト券の内容を確認できないため、操作できません。';
     if (!expirationWasSpecified) return '有効期限を確認できないため、公式LINEから店舗へお問い合わせください。';
     if (!expirationDate) return '有効期限の形式を確認できないため、公式LINEから店舗へお問い合わせください。';

@@ -431,6 +431,18 @@ export class GiftRecords {
           }
           next = normalizeGiftHistoryState(current);
           next[body.dataset].records = [];
+        } else if (body.action === 'markUsed') {
+          if (!['production', 'test'].includes(body.dataset) ||
+              typeof body.baseCode !== 'string' ||
+              !['gift', 'coupon'].includes(body.kind)) {
+            throw giftHistoryError(400, '使用済みの指定が不正です');
+          }
+          next = normalizeGiftHistoryState(current);
+          const record = next[body.dataset].records.find((item) => item.baseCode === body.baseCode);
+          if (!record) throw giftHistoryError(404, '発行記録が見つかりません');
+          record[body.kind === 'gift' ? 'giftUsedAt' : 'couponUsedAt'] = body.usedAt && typeof body.usedAt === 'string'
+            ? body.usedAt
+            : new Date().toISOString();
         } else {
           throw giftHistoryError(400, '同期操作が不正です');
         }
@@ -504,6 +516,30 @@ export default {
         });
         const response = await durableObject.fetch(internalRequest);
         return jsonResponse(await response.json(), response.status, origin);
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/gift/status') {
+        if (!env.GIFT_RECORDS) {
+          return jsonResponse({ ok: false, message: 'ギフト履歴同期が設定されていません' }, 503, origin);
+        }
+        const code = (url.searchParams.get('code') || '').trim().toUpperCase();
+        if (!/^\d{4}[AB]$/.test(code)) {
+          return jsonResponse({ ok: false, message: 'コードの形式が不正です' }, 400, origin);
+        }
+        const durableObjectId = env.GIFT_RECORDS.idFromName('shared-gift-history');
+        const durableObject = env.GIFT_RECORDS.get(durableObjectId);
+        const internalRequest = new Request('https://gift-history.internal/records');
+        const response = await durableObject.fetch(internalRequest);
+        const data = await response.json();
+        const state = data.state;
+        if (!state) return jsonResponse({ ok: false, message: '履歴を取得できませんでした' }, 502, origin);
+        const records = state.production.records.concat(state.test.records);
+        const record = records.find((item) =>
+          code.endsWith('A') ? item.recipientShortCode === code : item.senderShortCode === code
+        );
+        if (!record) return jsonResponse({ ok: true, used: false, found: false }, 200, origin);
+        const usedAt = code.endsWith('A') ? record.giftUsedAt : record.couponUsedAt;
+        return jsonResponse({ ok: true, used: Boolean(usedAt), found: true, usedAt: usedAt || null }, 200, origin);
       }
 
       if (request.method === 'GET' && url.pathname === '/api/services') {
